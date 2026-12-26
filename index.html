@@ -3050,14 +3050,14 @@
       ];
       const rareOk = b => !b.rare || Math.random() < 0.14;
 
-      function makeNameSprite(name, isHuman, isCeleb = false, isCrying = false, team = null) {
+      function makeNameSprite(name, isHuman, isCeleb = false, isCrying = false, team = null, tag = '') {
         const labelCanvas = document.createElement('canvas');
         labelCanvas.width = 380;
         labelCanvas.height = 76;
         const lctx = labelCanvas.getContext('2d');
         lctx.clearRect(0, 0, labelCanvas.width, labelCanvas.height);
 
-        const baseText = (name || 'TÚ').toUpperCase();
+        const baseText = (tag ? tag + ' ' : '') + (name || 'TÚ').toUpperCase();
         const text = isCrying ? `😢 ${baseText} (LLORANDO)` : baseText;
         lctx.font = '800 32px "Barlow Condensed", sans-serif';
         lctx.textAlign = 'center';
@@ -3072,7 +3072,7 @@
         lctx.strokeText(text, labelCanvas.width / 2, labelCanvas.height / 2);
 
         lctx.shadowColor = 'transparent';
-        lctx.fillStyle = isCrying ? '#7dd3fc' : (team === 0 ? '#fca5a5' : team === 1 ? '#93c5fd' : (isHuman ? '#fde047' : (isCeleb ? '#fb923c' : '#ffffff')));
+        lctx.fillStyle = isCrying ? '#7dd3fc' : (team === 0 ? '#fca5a5' : team === 1 ? '#93c5fd' : (isHuman ? '#fde047' : (tag === '👤' ? '#4ade80' : (tag === '🤖' ? '#d4d4d8' : (isCeleb ? '#fb923c' : '#ffffff')))));
         lctx.fillText(text, labelCanvas.width / 2, labelCanvas.height / 2);
 
         const tex = new THREE.CanvasTexture(labelCanvas);
@@ -4048,7 +4048,7 @@
         const isCrying = (game.lastEliminatedId === p.id && p.square === 0 && !p.outOfMatch);
         const sp = p.mesh.userData.sprite;
         if (sp.material.map) sp.material.map.dispose();
-        sp.material.map = makeNameSprite(p.name, p.isHuman, p.isCeleb, isCrying, p.team == null ? null : p.team);
+        sp.material.map = makeNameSprite(p.name, p.isHuman, p.isCeleb, isCrying, p.team == null ? null : p.team, (mp && mp.active && !p.isHuman) ? (p.isRemoteHuman ? '👤' : '🤖') : '');
         sp.material.needsUpdate = true;
       }
 
@@ -7392,6 +7392,7 @@
         syncPlayersPositions(false, performance.now() * 0.001);
       }
 
+      const hudTag = p => (mp && mp.active) ? (p.isRemoteHuman ? '👤 ' : '') : '';
       function updateHUD() {
         const me = players[0];
         document.getElementById('hud-round-pill').textContent = `RONDA #${game.roundNumber || 1}`;
@@ -7417,7 +7418,7 @@
           const hearts = (game.maxLives > 0 && occ) ? ` ${'♥'.repeat(occ.lives)}` : '';
           return `<div class="${bgClass} border border-[#18181b] px-1.5 py-1 flex items-center justify-between truncate">
             <span class="font-mono-tech font-bold">#${sqId}${hasShield ? '🛡️' : ''}</span>
-            <span class="font-sport uppercase truncate ml-1">${occ ? occ.name + hearts : '-'}</span>
+            <span class="font-sport uppercase truncate ml-1">${occ ? hudTag(occ) + occ.name + hearts : '-'}</span>
           </div>`;
         }).join('');
 
@@ -7425,7 +7426,7 @@
         document.getElementById('hud-queue-count').textContent = `FILA: ${qPlayers.length}`;
         document.getElementById('mini-queue-strip').textContent =
           qPlayers.length > 0
-            ? `Sigue: ${qPlayers.map(p => (p.id === game.lastEliminatedId ? `😢${p.name}` : p.name)).join(' → ')}`
+            ? `Sigue: ${qPlayers.map(p => (p.id === game.lastEliminatedId ? `😢${p.name}` : hudTag(p) + p.name)).join(' → ')}`
             : 'Fila vacía';
 
         const topC1 = [...players].sort((a, b) => b.c1Count - a.c1Count || (a.square || 99) - (b.square || 99)).slice(0, 3);
@@ -8037,7 +8038,7 @@
             const sl = players.filter(p => p._slot).map(p => Object.assign({}, p._slot, { peerId: p.isHuman ? mp.localPeerId : (p.remotePeerId || null), name: p.name, square: p.square, queuePos: p.queuePos, tm: p.team == null ? undefined : p.team }));
             mp.clients.set(senderId, { conn, profile: msg.profile || { name: 'ESPECTADOR' }, last: performance.now(), spec: true });
             if (conn && conn.open) { try { conn.send({ type: 'SPEC_OK', slots: sl, mode: mp.selectedMode, lives: mp.selectedLives, variant: mp.selectedVariant, kmin: mp.selectedKingMin }); } catch (e) {} }
-            try { showEventToast('👁', ((msg.profile && msg.profile.name) || 'Alguien') + ' está espectando', 'Entra en la próxima partida', '#18181b', '#c4b5fd'); } catch (e) {}
+            try { showEventToast('👁', ((msg.profile && msg.profile.name) || 'Alguien') + ' se ha unido a la sala', 'El anfitrión puede reiniciar para que entre', '#18181b', '#c4b5fd'); } catch (e) {}
             renderMpLobbyList();
             return;
           }
@@ -8054,6 +8055,7 @@
             kmin: mp.selectedKingMin
           });
           setMpStatus(`¡${msg.profile?.name || 'Un amigo'} entró a la sala!`);
+          try { progPill('🙋 ' + (msg.profile?.name || 'Un amigo') + ' se ha unido a la sala'); } catch (e) {}
         } else if (msg.type === 'TEAM_CHOOSE') {
           teamChoose(senderId, msg.t);
         } else if (msg.type === 'CLIENT_INPUT') {
@@ -8444,6 +8446,8 @@
           p.killStreak = 0;
           p.saves = 0;
           p._slot = slotData;
+          if (slotData.peerId) { p.secretSkill = 'bicycle_kick'; p.isCeleb = false; }
+          else { const bcfg = CUSTOM_CLASSMATES.concat(CELEB_EASTER_EGGS).find(b => b.name === slotData.name); p.secretSkill = bcfg ? (bcfg.secretSkill || null) : null; p.isCeleb = !!(bcfg && bcfg.isCeleb); }
           p.team = (slotData.tm === 0 || slotData.tm === 1) ? slotData.tm : null;
           teamRingSet(p);
 
@@ -8460,7 +8464,7 @@
         });
         for (let i = reordered.length; i < players.length; i++) { players[i].team = null; players[i]._slot = null; teamRingSet(players[i]); }
         mp.spec = !mp.isHost && mySlotIdx < 0;
-        if (mp.spec && players[0]) { players[0].isHuman = false; players[0].isRemoteHuman = !!reordered[0].peerId; }
+        if (mp.spec && players[0]) { players[0].isHuman = false; players[0].isRemoteHuman = !!reordered[0].peerId; updatePlayerNameSprite(players[0]); }
         if (window.specSync) window.specSync();
         syncPlayersPositions(true, 0);
         updateHUD();
@@ -8840,6 +8844,7 @@
         if (!mp.isHost) return;
         if (mp.selectedVariant === 'team' && !mp.tpGo) { if (!mp.tp) teamPickBegin(); return; }
         const teamMode = mp.selectedVariant === 'team'; mp.tpGo = false;
+        mp.clients.forEach(ci => { if (ci) ci.spec = false; });
         const roster = getCurrentLobbyRoster();
         if (teamMode) {
           const cnt = [0, 0]; roster.forEach(r => { if (mp.teamMap && (mp.teamMap[r.peerId] === 0 || mp.teamMap[r.peerId] === 1)) r.tm = mp.teamMap[r.peerId]; });
@@ -8902,6 +8907,29 @@
         requestGamePointerLock();
       }
       window.hostStartMatch = hostStartMatch;
+
+      /* Host: reiniciar partida para que entren los espectadores ya */
+      (function () {
+        let armed = 0;
+        function specNames() { const a = []; mp.clients.forEach(ci => { if (ci && ci.spec) a.push(String((ci.profile && ci.profile.name) || 'JUGADOR').replace(/[<>&"]/g, '').slice(0, 14)); }); return a; }
+        setInterval(() => {
+          let el = document.getElementById('host-restart');
+          const names = (mp.active && mp.isHost && mp.inMatch && game.screenState === 'PLAYING' && !mp.tp) ? specNames() : [];
+          if (!names.length) { if (el) el.remove(); armed = 0; return; }
+          if (!el) {
+            el = document.createElement('button'); el.id = 'host-restart'; el.type = 'button';
+            el.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:63;background:#eab308;color:#18181b;border:3px solid #18181b;padding:7px 12px;font:800 13px system-ui,sans-serif;text-transform:uppercase;cursor:pointer;box-shadow:3px 3px 0 #18181b;max-width:92vw';
+            el.onclick = () => {
+              if (performance.now() - armed > 3500) { armed = performance.now(); el.dataset.arm = '1'; el.style.background = '#ef4444'; el.style.color = '#fff'; el.textContent = T('¿SEGURO? Toca otra vez para reiniciar', 'SURE? Tap again to restart'); return; }
+              armed = 0; el.remove();
+              try { showEventToast('🔄', T('Partida reiniciada', 'Match restarted'), T('Entran los espectadores', 'Spectators join now'), '#18181b', '#fde047'); } catch (e) {}
+              if (window.hostStartMatch) window.hostStartMatch();
+            };
+            document.body.appendChild(el);
+          }
+          if (!armed || performance.now() - armed > 3500) { armed = 0; el.style.background = '#eab308'; el.style.color = '#18181b'; el.textContent = '🔄 ' + T('REINICIAR · entra ', 'RESTART · joins: ') + names.join(', '); }
+        }, 700);
+      })();
       document.getElementById('btn-mp-start').addEventListener('click', hostStartMatch);
 
       initAvatarEditorUI();
@@ -11361,7 +11389,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb20';
+      const APP_VER = 's2-fb24';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'

@@ -18,6 +18,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
   <style>
+    #hud-left-court, #btn-touch-toggle, #btn-reset-match { display: none !important; }
+
     * { box-sizing: border-box; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
@@ -1563,6 +1565,19 @@
             gain.connect(this.ctx.destination);
             osc.start(now);
             osc.stop(now + 0.18);
+          } catch (e) {}
+        },
+        playEmote(kind, vol) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const C = this.ctx, t0 = C.currentTime, V = Math.max(0.05, Math.min(1, vol == null ? 1 : vol));
+            const tone = (type, f0, f1, st, du, gv, filt) => { const o = C.createOscillator(), g = C.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t0 + st); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + st + du); g.gain.setValueAtTime(0.0001, t0 + st); g.gain.exponentialRampToValueAtTime(gv * V, t0 + st + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + st + du); let n = o; if (filt) { const b = C.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = filt; b.Q.value = 3; o.connect(b); n = b; } n.connect(g); g.connect(C.destination); o.start(t0 + st); o.stop(t0 + st + du + 0.02); };
+            const noise = (st, du, gv, hp) => { const len = Math.max(1, Math.floor(C.sampleRate * du)), buf = C.createBuffer(1, len, C.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len); const s = C.createBufferSource(); s.buffer = buf; const f = C.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const g = C.createGain(); g.gain.value = gv * V; s.connect(f); f.connect(g); g.connect(C.destination); s.start(t0 + st); };
+            if (kind === 'wave') { tone('sine', 520, 780, 0, 0.18, 0.2); tone('sine', 660, 990, 0.16, 0.22, 0.2); }
+            else if (kind === 'dance') { [0, 0.32, 0.64, 0.96, 1.28, 1.6, 1.92, 2.24].forEach((st, i) => { tone('square', [196, 247, 294, 247][i % 4], 0, st, 0.22, 0.1); tone('sine', 98, 0, st, 0.2, 0.25); }); }
+            else if (kind === 'cheer') { noise(0, 0.9, 0.22, 1800); tone('sawtooth', 300, 620, 0, 0.5, 0.08, 900); tone('sawtooth', 380, 760, 0.1, 0.5, 0.07, 1100); tone('triangle', 523, 784, 0.45, 0.35, 0.12); }
+            else if (kind === 'laugh') { for (let i = 0; i < 6; i++) { const f = 420 - i * 22; tone('sawtooth', f, f * 0.8, i * 0.2, 0.14, 0.2, 900 + (i % 2) * 300); } }
+            else if (kind === 'clap') { [0, 0.2, 0.4, 0.6, 0.82, 1.0].forEach(st => noise(st, 0.07, 0.35, 1500)); }
           } catch (e) {}
         },
         playSaveChime() {
@@ -4044,6 +4059,24 @@
         });
       });
 
+      function makeHeartsTex(lives, total) {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 52; const g = c.getContext('2d');
+        const n = Math.min(total, 8), sz = 34, gap = 6, w = n * sz + (n - 1) * gap, x0 = (c.width - w) / 2;
+        g.font = '800 ' + sz + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.strokeStyle = '#09090b'; g.lineJoin = 'round';
+        for (let i = 0; i < n; i++) { const x = x0 + i * (sz + gap) + sz / 2; g.strokeText('♥', x, 28); g.fillStyle = i < lives ? '#ef4444' : '#52525b'; g.fillText('♥', x, 28); }
+        const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t;
+      }
+      function syncHearts(p) {
+        const ud = p && p.mesh && p.mesh.userData; if (!ud || !ud.sprite) return;
+        const show = game.maxLives > 0 && !p.outOfMatch && p.lives > 0 && game.screenState === 'PLAYING';
+        let hs = ud.heartSprite;
+        if (!show) { if (hs) hs.visible = false; return; }
+        const total = Math.max(game.maxLives, p.lives), key = p.lives + '/' + total;
+        if (!hs) { hs = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false })); hs.renderOrder = 998; hs.scale.set(1.35, 0.275, 1); ud.sprite.parent.add(hs); ud.heartSprite = hs; }
+        hs.position.set(ud.sprite.position.x, ud.sprite.position.y - 0.36, ud.sprite.position.z);
+        if (hs._k !== key) { hs._k = key; if (hs.material.map) hs.material.map.dispose(); hs.material.map = makeHeartsTex(p.lives, total); hs.material.needsUpdate = true; }
+        hs.visible = true;
+      }
       function updatePlayerNameSprite(p) {
         if (!p || !p.mesh || !p.mesh.userData || !p.mesh.userData.sprite) return;
         const isCrying = (game.lastEliminatedId === p.id && p.square === 0 && !p.outOfMatch);
@@ -5346,7 +5379,7 @@
           return;
         }
 
-        if ((e.code === 'KeyT' || e.code === 'Enter') && game.screenState === 'PLAYING' && !isAnyOverlayBlockingCamera()) {
+        if ((e.code === 'KeyT' || e.code === 'Enter') && game.screenState === 'PLAYING' && mp && mp.active && !isAnyOverlayBlockingCamera()) {
           e.preventDefault();
           isChatTyping = true;
           const row = document.getElementById('chat-input-row');
@@ -6782,7 +6815,7 @@
         const storyBallMult = game.story.active ? (game.story.ballSpeedMultiplier || 1.0) : 1.0;
         const flightTime = (isSmash
           ? Math.max(0.56, Math.min(0.95, dist / (12.2 + power * 5.2)))
-          : Math.max(0.88, Math.min(1.52, dist / (7.2 + power * 3.8)))) / storyBallMult / ((hitter && !hitter.isHuman && window.variantBallMult) ? window.variantBallMult() : 1);
+          : Math.max(0.88, Math.min(1.52, dist / (7.2 + power * 3.8)))) / storyBallMult / ((hitter && hitter.isHuman && game.story.active && game.story.hitMult) ? game.story.hitMult : 1) / ((hitter && !hitter.isHuman && window.variantBallMult) ? window.variantBallMult() : 1);
 
         const g = 11.4;
         const vy = isSmash
@@ -7240,6 +7273,7 @@
         if (!player || !EMOTE_ICONS[emoteKey]) return;
         player.emoteType = emoteKey;
         player.emoteTimer = 2.6;
+        try { let v = 1; if (!player.isHuman && player.mesh && typeof camera !== 'undefined') { const d = camera.position.distanceTo(player.mesh.position); v = Math.max(0.2, Math.min(1, 1.15 - d / 40)); } sfx.playEmote(emoteKey, v); } catch (e) {}
         if (player.mesh && player.mesh.userData && player.mesh.userData.setEmoteIcon) {
           player.mesh.userData.setEmoteIcon(EMOTE_ICONS[emoteKey]);
         }
@@ -7522,7 +7556,7 @@
           hudLeftCourt.classList.remove('hidden');
           hudRight.classList.remove('hidden');
           hudBottom.classList.remove('hidden');
-          if (hudChat) hudChat.classList.remove('hidden');
+          if (hudChat && mp && mp.active) hudChat.classList.remove('hidden');
           crosshair.classList.remove('hidden');
           camera.fov = userSettings.fov;
           camera.updateProjectionMatrix();
@@ -8964,8 +8998,8 @@
 // Campaña completa de 6 capítulos para Cuadros 3D - Patio del Cole (~30 minutos)
 
 const _v=(a)=>({x:a[0],y:a[1],z:a[2]});
-const S=(f,to,l,d,t)=>({f:_v(f),to:_v(to),l:_v(l),d,t});
-const CINE=(id,shots,cast)=>({type:'cutscene',id,shots,cast:cast||[],duration:shots.reduce((a,s)=>a+s.d,0),subtitle:shots[0].t,cameraPath:{from:shots[0].f,to:shots[0].to,lookAt:shots[0].l}});
+const S=(f,to,l,d,t,v)=>({f:_v(f),to:_v(to),l:_v(l),d,t,v});
+const CINE=(id,shots,cast,tv)=>({type:'cutscene',id,shots,cast:cast||[],tv:tv||null,sfx:tv?'playStudioFanfare':undefined,duration:shots.reduce((a,s)=>a+s.d,0),subtitle:shots[0].t,cameraPath:{from:shots[0].f,to:shots[0].to,lookAt:shots[0].l}});
 // Diálogo lineal: [quien,texto] o [quien,texto,[[opción,flagKey,flagVal,quien2,respuesta],...]]
 const DLG=(id,L)=>{const n={};L.forEach((l,i)=>{const k=i?'n'+i:'start',nx=i+1<L.length?'n'+(i+1):'end';
   if(l[2]){n[k]={speaker:l[0],text:l[1],choices:l[2].map((c,j)=>({label:c[0],flag:{key:c[1],value:c[2]},next:k+'c'+j}))};
@@ -9096,6 +9130,7 @@ const STORY_CHAPTERS_S2=[
     ['Memo',"Muchacho. O mejor dicho… entrenador.",null,'!met_memo'],
     [B,"No me digas así, Memo. Me hace sentir viejo.",null,'!met_memo'],
     ['Memo',"Te hace sentir responsable, que es peor. Las seis cabezas que vas a dirigir son más difíciles que cualquier Pizarro. Cada uno carga algo que no dice.",null,'!met_memo'],
+    ['Memo',"Todavía tengo el carnet que me devolviste. A veces lo miro antes de entrenar al equipo. Quince partidos perdidos… y uno ganado.",null,'lore_carnet&!met_memo'],
     ['Memo',"Me anotaron en la lista del equipo. Dicen que hace falta experiencia. No les dije que mi rodilla ya no aguanta un partido completo.",[
       ["¿Cómo está esa rodilla, de verdad?",{saw_limp:1,'+t_memo':1},'Memo',"Está. Como un viejo amigo que ronca. Ahora no hablemos de eso."],
       ["Estás en el equipo porque te lo ganaste, Memo.",{'+t_memo':1},'Memo',"No me hagas eso. No me ilusiones a mi edad."],
@@ -9114,6 +9149,7 @@ const STORY_CHAPTERS_S2=[
   ['Corrales',-6,-7,[
     ['Corrales',"Entrenador, he calculado la probabilidad de ganar la Copa: 3,7 %. Pero eso era antes de que usted llegara. La recalculé: ahora es 3,9 %.",null,'!met_corrales'],
     [B,"Corrales, esos son malos números.",null,'!met_corrales'],
+    ['Corrales',"Dato curioso: el profesor Valerio retiró su carta de renuncia. Estadísticamente improbable… y me alegra.",null,'val_stay=2&!met_corrales'],
     ['Corrales',"Son números honestos. Además… perdí mi cuaderno de estrategias. Tenía dos años de análisis de cada colegio rival. Sin él, no soy nadie.",[
       ["Tranquilo, lo encontramos.",{q_nb:1,met_corrales:1,'+t_corrales':1},'Corrales',"Gracias. Creo que Papu andaba cerca de mi mochila."],
       ["Eres alguien con o sin cuaderno.",{q_nb:1,met_corrales:1,'+t_corrales':2},'Corrales',"Nunca me habían dicho eso. Gracias… aun así, lo quiero de vuelta. Creo que lo tiene Papu."],
@@ -9247,6 +9283,9 @@ const s2Epilogue=f=>{const w=!f.lost_match_s2fm,r=[];
  if(f.dojo==='bow')r.push("Marco Daishi le escribió a Brian una carta con caligrafía impecable: «Hasta el próximo saludo».");
  if(f.sebastian_doc)r.push("El mensaje que Sebastián grabó esa noche abre su documental.");
  const rp=s2Repl(f);if(rp)r.push(rp+" entró al equipo para quedarse.");
+ if(f.ricardo_comes)r.push("Charlie y Memo se sentaron juntos después de la final. No hablaron de la bufanda. Al menos al principio.");else if(f.lore_bufanda)r.push("Memo guardó la bufanda con la «C» en su casillero. Algún día la devolverá.");
+ if(f.val_stay==2)r.push("El profesor Valerio sigue dando clases. En su pizarra, una frase para sus alumnos: «Todo mensaje borroso merece otra oportunidad».");
+ if(f.lore_grabadora)r.push("Sebastián terminó el Quiz Musical que su hermano dejó a medias. La primera voz del programa es la de él.");
  return r;};
 
 const S2CAST='<div class="cr-name">BRIAN <span class="cr-sub">· el entrenador</span></div><div class="cr-name">BRAYAN <span class="cr-sub">· el capitán</span></div><div class="cr-name">MEMO <span class="cr-sub">· la experiencia</span></div><div class="cr-name">SIBAJA <span class="cr-sub">· la volea</span></div><div class="cr-name">CORRALES <span class="cr-sub">· el cuaderno</span></div><div class="cr-name">SEBASTIÁN <span class="cr-sub">· la cámara</span></div><div class="cr-name">AMANDA <span class="cr-sub">· y Trueno</span></div><div class="cr-name">PIZARRO <span class="cr-sub">· el comisionado</span></div>';
@@ -9396,12 +9435,35 @@ const s2FinalCast=f=>{const inj=f.injured,rp=s2Repl(f);const base=[[B,0,2],['Bra
 const s2FinalAllies=f=>{const rp=s2Repl(f);const cand=S2_KEYS.map(k=>({n:S2_NAMES[k],t:f['t_'+k]||0})).filter(c=>c.n!==f.injured);
   if(rp)cand.push({n:rp,t:2});cand.sort((a,b)=>b.t-a.t);return cand.slice(0,2).map(c=>c.n);};
 STORY_CHAPTERS_S2.push({id:'final',title:"Capítulo Final: La Gran Final",subtitle:"To me, my pibes",estimatedMinutes:15,steps:[
+ EXP2('s2fx',"Queda una hora para la final. Habla con Memo; si quieres, recorre el colegio por última vez.",[
+  ['Memo',-6,6,[
+   ['Memo',"Muchacho, queda una hora. Da una vuelta por el colegio: lo que no hayas terminado, termínalo. Yo te espero aquí.",null,'!met_fx'],
+   ['Memo',"Si encuentras algo mío tirado por ahí, no me lo traigas todavía. Después de la final.",[["Entendido, Memo.",{met_fx:1}]],'!met_fx'],
+   ['Memo',"Aquí estoy. Cuando estés listo, avísame.",null,'met_fx']]],
+  ['Sibaja',8,6,[
+   ['Sibaja',"Entrenador… gracias por no soltarme el silbato. En serio.",null,'!met_fx2'],
+   ['Sibaja',"Hoy no voy a fallar. Si fallo, igual me quedo.",[["Eso es lo que hace un compañero.",{met_fx2:1,'+t_sibaja':1}]],'!met_fx2'],
+   ['Sibaja',"Voy a calentar un poco.",null,'met_fx2']],0],
+  ['Corrales',-10,-2,[
+   ['Corrales',"Entrenador, mi cuaderno dice que la probabilidad de ganar hoy es del 40 %. Antes era 3,9. Lo vuelvo a calcular y me sale una sonrisa.",[["Con esa sonrisa ya ganamos algo.",{met_fx3:1,'+t_corrales':1}]],'!met_fx3'],
+   ['Corrales',"Todo anotado. Hoy el cuaderno juega con nosotros.",null,'met_fx3']],0],
+  ['Amanda',-12,5,[
+   ['Amanda',"Trueno está tranquilo. Dice que huele a final. O a manzanas. Con él nunca se sabe.",[["Que huela a victoria.",{met_fx4:1,'+t_amanda':1}]],'!met_fx4'],
+   ['Amanda',"Hoy corremos por la finca y por todos.",null,'met_fx4']],0],
+  ['Sebastián',10,-2,[
+   ['Sebastián',"Estoy grabando todo: el patio, el vestuario, hasta el viento. Esto es el final de la película, entrenador.",[["Que salgan todos bien peinados.",{met_fx5:1,'+t_sebastian':1}]],'!met_fx5'],
+   ['Sebastián',"Cámara lista. Cuando quiera.",null,'met_fx5']],0]
+ ]),
  f=>DL('s2fd1',[
   ['Narrador',"El vestuario olía a cinta, a nervios y a esperanza. Afuera, el patio entero cantaba."],
   ['Memo',f.injured==='Memo'?"Estoy en la banca con mis muletas, muchacho. Pero estoy.":"Muchacho. Hoy no vengo a darte clases. Vengo a verte."],
+  ['Memo',"Hay un hombre en la última grada, con una bufanda gris. Veinte años después, Charlie vino a ver la final. Hoy no puedo perder la concentración… pero qué difícil.",null,'ricardo_comes'],
+  ['Memo',"Charlie vino con su hijo, Nacho. Veinte años después, el apellido Castro vuelve a sentarse cerca de mi esquina.",null,'ricardo_comes&lore_castro'],
   ['Brayan',"Capitán presente. Listo cuando usted diga."],
   ['Amanda',"Trueno está en el establo. Sabe que hoy es el día."],
   ['Sebastián',"Cámara cargada. Esto lo vamos a recordar."],
+  ['Sebastián',"Y la grabadora de mi hermano también va a grabar. Que su voz quede en la final.",null,'lore_grabadora'],
+  ['Brayan',"Capitán, y de los que esperan al último. Aprendí eso de usted.",null,'brayan_peace=yes'],
   [B,"Antes de salir… quiero decirles algo.",[
    ["«Gánenlo por ustedes, no por la copa.»",{final_speech:'heart','+t_all':1}],
    ["«Sigamos el cuaderno de Corrales. Cada jugada.»",{final_speech:'tactic'}],
@@ -9480,7 +9542,7 @@ const S2_CH3={id:3,title:"Capítulo 3: La alfombra y la libreta",subtitle:"Dirig
   ['Corrales',"Pausa (Z): le devuelve una vida a quien más la necesite. Presión (X): sus compañeros aprietan y los rivales dudan. Muro (C): la pelota viaja más lenta."],
   ['Corrales',"En el celular son los botones de arriba. Cada orden tiene pocas cargas y espera entre usos. Úselas con cabeza.",null],
   ['Memo',"Muchacho: el entrenador que grita todo el partido no manda. El que sabe cuándo callar, sí.",null,'injured!=Memo'],
-  ['Memo',"Desde mi silla de ruedas… digo, mi banca, le digo lo mismo: calla y mira. Luego, manda.",null,'injured=Memo']]),
+  ['Memo',"Desde mis muletas… digo, mi banca, le digo lo mismo: calla y mira. Luego, manda.",null,'injured=Memo']]),
  DL('s2c3d2',[
   ['Nikita',"Entrenador Brian. Seis meses entrenando y todavía no sabe cuál es su estrategia. ¿Cuál es el plan? ¡Responda rápido!",[
    ["Ganar limpio. Que gane el mejor equipo.",{nikita_rel2:'calm','+t_all':1},'Nikita',"Sereno. Eso asusta más que un grito."],
@@ -9544,6 +9606,7 @@ const S2_CH4={id:4,title:"Capítulo 4: La sombra en las gradas",subtitle:"Alguie
  f=>{const cl=f.clues||0;return DL('s2c4d1',cl>=2?[
   [B,"Jax. Sé que fuiste tú. La gorra, el video, las páginas."],
   ['Jax',"Años en el patio y todavía me pillan con una gorra. Qué humillante."],
+  ['Jax',"Te lo dije en el colegio, hace un año: un tipo de gafas oscuras que le gusta que le digan «Doctor». Ya sabías de quién hablaba.",null,'lore_libreta'],
   ['Jax',"Doctor Doom me paga por mirar. No por romper nada… hasta que pidió que rompiera."],
   [B,"Dime una razón para no reportarte.",[
    ["Te reporto con Pizarro. Estás fuera de la Copa.",{jax_fate:'expelled','+t_corrales':1,'+t_sebastian':1},'Jax',"Justo. Me lo merezco."],
@@ -9626,6 +9689,11 @@ const S2_CH5={id:5,title:"Capítulo 5: Semifinal en la nieve",subtitle:"La noche
     ["Ve tú. Pero vuelve para el calentamiento.",{stream_dad:1,'+t_sibaja':1,met_c5d:1},'Sibaja',"Vuelvo. Lo juro."],
     ["No hay tiempo. Concéntrate en jugar.",{'+t_sibaja':-2,met_c5d:1},'Sibaja',"Claro. Siempre es «no hay tiempo»."]],'!met_c5d',0,0,'papa'],
    ['Sibaja',"Hoy voy a romper la red. Con permiso de mi papá.",null,'met_c5d']]]);
+  if(inj!=='Memo')list.push(['Memo',0,-9,[
+   ['Memo',"Muchacho, mañana es la semifinal y yo no pego un ojo. Hay cosas que uno guarda veinte años por orgullo… y esta noche pesan.",[
+    ["Aquí estoy, Memo. Cuando quieras hablar.",{met_c5m:1,'+t_memo':1},'Memo',"Después de la Copa, quizá. Hoy te toca a ti ser el que no duerme."],
+    ["Descansa. Mañana te necesito entero.",{met_c5m:1},'Memo',"Entero no estoy desde hace años. Pero acá estaré."]],'!met_c5m'],
+   ['Memo',"Aquí estoy, muchacho. Hasta el último pitido.",null,'met_c5m']],0]);
   if(inj)list.push([inj,12,5,[
    [inj,"Entrenador, quiero jugar. Aunque sea un rato.",[
     ["No arriesgues. Te quiero entero.",{'+t_all':1,['+t_'+KEY[inj]]:2,met_c5e:1},inj,"Eso significa más que cualquier minuto en la cancha."],
@@ -9662,23 +9730,23 @@ STORY_CHAPTERS_S2.splice(2,0,S2_CH3,S2_CH4,S2_CH5);
 const STORY_EXTRA_CAST=[{ name: 'Newton', shirt: '#f8fafc', pants: '#1e3a8a', skin: '#f1c9a5', hairStyle: 'glasses', bodyType: 'slim', heightType: 'tall', faceStyle: 'confident', isCeleb: false, secretSkill: null }];
 const MK=(k,x)=>Object.assign({[k]:1},x||{});
 // Conversación de un NPC: primera vez (cond !key) + línea corta si se repite
-const NPX=m=>{m[3].push(['Memo',"El casillero dorado, muchacho: puerta azul, al noroeste del patio. Los números están en la pizarra del Aula 1, el menú del comedor y la vitrina de la Dirección.",null,'m1_memo&!pz_locker'],['Memo',"…Mis guantes. Y la foto del torneo. Veinte años. Está bien, Brian: ahora sí te creo. Gánale a Papu.",[["Voy por él.",{m1_done:1}]],'pz_locker&!m1_done'],['Memo',"Gánale a Papu. Después hablamos.",null,'m1_done']);return m;};
-const EXC1=st=>Object.assign(st,{need:'m1_done',dyn:f=>f.m1_done?null:(f.pz_locker?'Vuelve con Memo: ya abriste el casillero':(f.m1_memo?'Entra al colegio y abre el casillero dorado de Memo (pistas: Aula 1, comedor y Dirección)':null)),goDoor:f=>!!f.m1_memo&&!f.pz_locker,goNpc:f=>(f.pz_locker&&!f.m1_done)?'Memo':null,goPz:f=>!!f.m1_memo&&!f.pz_locker});
+const NPX=m=>{m[3].push(['Memo',"El casillero dorado, muchacho: puerta azul, al noroeste del patio. Escribí el código en tres sitios: donde se aprende, donde se come y donde se presume. Y no es un número a la vista: hay que pensarlo.",null,'m1_memo&!pz_locker'],['Memo',"…Mis guantes. Y la foto del torneo. Veinte años. Está bien, Brian: ahora sí te creo. Gánale a Papu.",[["Voy por él.",{m1_done:1}]],'pz_locker&!m1_done'],['Memo',"Gánale a Papu. Después hablamos.",null,'m1_done']);return m;};
+const EXC1=st=>Object.assign(st,{need:'m1_done',dyn:f=>f.m1_done?null:(f.pz_locker?'Vuelve con Memo: ya abriste el casillero':(f.m1_memo?'Entra al colegio y abre el casillero dorado de Memo (pistas: donde se aprende, se come y se presume)':null)),goDoor:f=>!!f.m1_memo&&!f.pz_locker,goNpc:f=>(f.pz_locker&&!f.m1_done)?'Memo':null,goPz:f=>!!f.m1_memo&&!f.pz_locker});
 const NP=(n,x,z,key,body,again,req)=>[n,x,z,body.map(l=>{const a=l.slice();while(a.length<7)a.push(undefined);a[3]='!'+key+(l[3]?'&'+l[3]:'');return a;}).concat(again?[[n,again,null,key]]:[]),req];
 const s1Learn=f=>({mauro:f.lives_s1c5_mauro>0,dylan:f.lives_s1c5_dylan>0,karime:f.lives_s1c5_karime>0});
 const s1Edge=f=>{const L=s1Learn(f);
   const lives=Math.max(2,Math.min(5,3+(f.s1_train==='grit'?1:0)+(L.mauro?1:0)+(f.s1_vigil==='rest'?1:0)-(f.s1_tired?1:0)));
-  const rs=1-0.05*((f.s1_train==='tech'?1:0)+(L.dylan?1:0))-(f.s1_vigil==='letter'?0.03:0)-(f.s1_notes?0.02:0);
-  const bs=1-0.05*((f.s1_train==='listen'?1:0)+(L.karime?1:0))-(f.s1_ice?0.03:0)-0.02*Math.min(3,Math.floor((f.s1_favors||0)/2));
+  const rs=1, bs=1;
+  const hm=1+0.04*((f.s1_train==='tech'?1:0)+(f.s1_train==='listen'?1:0)+(L.dylan?1:0)+(L.karime?1:0)+((f.s1_favors||0)>=2?1:0));
   const ag=0.95-(f.s1_tip?0.05:0)-(f.s1_jax==='deal'?0.05:0);
-  return {lives,rs,bs,ag};};
+  return {lives,rs,bs,ag,hm};};
 const s1FinalLives=f=>s1Edge(f).lives;
 const s1EdgeText=f=>{const L=s1Learn(f),r=[];
-  if(f.s1_train==='grit')r.push("el aguante de las madrugadas (+1 vida)");if(f.s1_train==='tech')r.push("la técnica de Memo (rivales algo más lentos)");if(f.s1_train==='listen')r.push("escuchar a tu cuerpo (la pelota se te hace más lenta)");
-  if(L.mauro)r.push("las sesiones con Mauro (+1 vida)");if(L.dylan)r.push("los reflejos de Dylan (rivales más lentos)");if(L.karime)r.push("la cabeza fría de Karime (pelota más lenta)");
+  if(f.s1_train==='grit')r.push("el aguante de las madrugadas (+1 vida)");if(f.s1_train==='tech')r.push("la técnica de Memo (golpeas un poco más fuerte)");if(f.s1_train==='listen')r.push("escuchar a tu cuerpo (golpeas con más claridad y un poco más fuerte)");
+  if(L.mauro)r.push("las sesiones con Mauro (+1 vida)");if(L.dylan)r.push("los reflejos de Dylan (golpe un poco más fuerte)");if(L.karime)r.push("la cabeza fría de Karime (golpe un poco más fuerte)");
   if(f.s1_vigil==='rest')r.push("haber dormido bien (+1 vida)");if(f.s1_vigil==='letter')r.push("la carta a tu familia (más calma)");
   if(f.s1_tip)r.push("el dato de Karime sobre el saque de Pizarro");if(f.s1_jax==='deal')r.push("la libreta de Jax");
-  if((f.s1_favors||0)>=2)r.push("los favores que hiciste en el colegio (la pelota se te hace más lenta)");
+  if((f.s1_favors||0)>=2)r.push("los favores que hiciste en el colegio (golpe un poco más fuerte)");
   if(f.s1_tired)r.push("(y el cansancio de la sesión extra te cuesta 1 vida)");
   return r.length?"Todo lo que has vivido cuenta. Llegas con: "+r.join(', ')+".":"Llegas con lo puesto, muchacho. Eso también es suficiente.";};
 const s1Allies=f=>{const c=[['Nacho',(f.s1t_nacho||0)+(f.s1_nacho==='friend'?2:0)],['Karime',f.s1t_karime||0],['Papu',f.s1t_papu||0],['Camila',f.s1t_camila||0],['Mauro',f.s1t_mauro||0],['Dylan',f.s1t_dylan||0]].sort((a,b)=>b[1]-a[1]);return [c[0][0],c[1][0]];};
@@ -9731,7 +9799,7 @@ const S1C1={id:1,title:"Capítulo 1: El Don Nadie",subtitle:"Último de la fila"
     ["Porque no quiero ser uno más que se rinde.",{s1_why:'grit','+sty_grit':1,'+s1t_memo':1},'Memo',"…Eso no se enseña. Eso se tiene."],
     ["Porque en este patio me siento en casa.",{s1_why:'heart','+sty_heart':1,'+s1t_memo':1},'Memo',"Una casa se defiende, muchacho. Eso ya es algo."],
     ["Porque quiero entender cómo piensan los que ganan.",{s1_why:'wit','+sty_wit':1,'+s1t_memo':1},'Memo',"Pregunta lista. Cuidado: pensar demasiado también te hace perder."]],null,0,0,'porque'],
-   ['Memo',"Antes de Papu, una prueba de paciencia. Hace veinte años cerré mi casillero dorado, en el colegio, y olvidé el código. Lo dejé escrito en tres lugares: la pizarra del Aula 1, el menú del comedor y la vitrina de trofeos de la Dirección. Tráeme lo que hay dentro.",[["Voy a buscarlo.",MK('m1_memo',{memo_task:1})]]]],
+   ['Memo',"Antes de Papu, una prueba de paciencia. Hace veinte años cerré mi casillero dorado, en el colegio, y olvidé el código. Lo dejé escrito en tres sitios, a mi manera: donde se aprende, donde se come y donde se presume. No te lo voy a dar masticado. Tráeme lo que hay dentro.",[["Voy a buscarlo.",MK('m1_memo',{memo_task:1})]]]],
    0))
  ])),
  f=>MT2('s1c1m',"Primer paso","Vence a Papu (1 vs 1)"+(f.s1_bet==='mango'?" y averigua qué esconde":""),'Papu',0.7,0.72,0.45,1,3,2,false,2,{hazards:['wind']}),
@@ -9750,8 +9818,8 @@ const S1C2={id:2,title:"Capítulo 2: Madrugada",subtitle:"Los cimientos",estimat
   ['Memo',"Seis de la mañana, y vienes. Eso ya es un punto. Ahora dime cómo quieres que te entrene: no hay un solo camino."],
   ['Memo',"Lo que elijas hoy lo vas a cargar todo el año.",[
    ["Hasta que me duelan las piernas. Quiero aguante.",{s1_train:'grit','+sty_grit':1,'+s1t_memo':1},'Memo',"Veinte vueltas, sin quejarte. El cuerpo obedece cuando la cabeza ya se rindió. Eso te dará aguante de sobra cuando más lo necesites."],
-   ["Primero enséñame la técnica. Quiero jugar con cabeza.",{s1_train:'tech','+sty_wit':1,'+s1t_memo':1},'Memo',"Entonces mira, no corras detrás de la pelota: corre detrás de quien la manda. Con técnica, hasta el rival más rápido parece lento."],
-   ["Escucho a mi cuerpo y descanso cuando toque.",{s1_train:'listen','+sty_heart':1,'+s1t_memo':1},'Memo',"Pocos escuchan el cuerpo a tu edad. Quien respira, ve la pelota más despacio."]],null,0,0,'entreno'],
+   ["Primero enséñame la técnica. Quiero jugar con cabeza.",{s1_train:'tech','+sty_wit':1,'+s1t_memo':1},'Memo',"Entonces mira, no corras detrás de la pelota: corre detrás de quien la manda. Con técnica, cada golpe sale con más fuerza y menos esfuerzo."],
+   ["Escucho a mi cuerpo y descanso cuando toque.",{s1_train:'listen','+sty_heart':1,'+s1t_memo':1},'Memo',"Pocos escuchan el cuerpo a tu edad. Quien respira, pega con la cabeza clara."]],null,0,0,'entreno'],
   ['Memo',"Lo que elijas hoy se nota el día de la final. Ahora, a trabajar.",[["Entendido, Memo.",{}]]]]),
  EXP2('c2x',"Entrena con Memo. Habla con Camila, Ernesto y los demás antes del sparring.",[
   NP('Memo',0,-8,'m2_memo',[
@@ -9767,19 +9835,19 @@ const S1C2={id:2,title:"Capítulo 2: Madrugada",subtitle:"Los cimientos",estimat
   NP('Ernesto',-5,6,'m2_ern',[
    ['Ernesto',"Memo me pidió que te pruebe. Soy más grande, soy más lento… pero pego duro."],
    [B,"Voy con todo."],
-   ['Ernesto',"Eso espero. Si no, me aburro.",[["Cuando quieras.",MK('m2_ern')]]]],
+   ['Ernesto',"Eso espero. Si no, me aburro. Y que conste: en la fila del comedor yo siempre voy primero. Soy grande, me toca.",[["Cuando quieras.",MK('m2_ern',{clue_f1:1})]]]],
    "Estoy listo cuando tú lo estés."),
   NP('Papu',9,2,'m2_papu',[
-   ['Papu',"Shhh. No me mires. Estoy escondiendo algo en el árbol y no quiero testigos."],
+   ['Papu',"Shhh. No me mires. Estoy escondiendo algo en el árbol y no quiero testigos. En la fila del comedor me pongo justo detrás de Ernesto: si a él le sobra algo, me cae a mí."],
    ['Papu',"Además… ayer te vi ganar. No se lo digas a nadie, pero me dieron ganas de entrenar.",[
-    ["Entrena con nosotros. Hace falta gente.",MK('m2_papu',{o2a:1,'+s1t_papu':2}),'Papu',"¿Yo? ¿Con estas piernas? …Bueno, un rato."],
-    ["Primero dime qué escondes.",MK('m2_papu',{o2a:1,'+sty_wit':1,'+s1t_papu':1}),'Papu',"Nada. Mangos. Nada que veas."]]]],
+    ["Entrena con nosotros. Hace falta gente.",MK('m2_papu',{o2a:1,clue_f3:1,'+s1t_papu':2}),'Papu',"¿Yo? ¿Con estas piernas? …Bueno, un rato."],
+    ["Primero dime qué escondes.",MK('m2_papu',{o2a:1,clue_f3:1,'+sty_wit':1,'+s1t_papu':1}),'Papu',"Nada. Mangos. Nada que veas."]]]],
    "Dije que no me mires.",0),
   NP('Karime',-9,-4,'m2_kar',[
    ['Karime',"Te cronometré las vueltas: 11 minutos 40. Memo dice que a los quince días vas a tener 9. Yo creo que 8."],
-   ['Karime',"No lo hago por ti. Lo hago porque me gusta ver cosas que mejoran.",[
-    ["Gracias por creer en mí.",MK('m2_kar',{o2b:1,'+s1t_karime':1,'+sty_heart':1}),'Karime',"No te acostumbres."],
-    ["Anota todo. Quiero números.",MK('m2_kar',{o2b:1,'+s1t_karime':1,'+sty_wit':1}),'Karime',"Ya lo tenía anotado."]]]],
+   ['Karime',"No lo hago por ti. Lo hago porque me gusta ver cosas que mejoran. Por eso en la fila del comedor soy la última: alguien tiene que anotar quién pasa.",[
+    ["Gracias por creer en mí.",MK('m2_kar',{o2b:1,clue_f2:1,'+s1t_karime':1,'+sty_heart':1}),'Karime',"No te acostumbres."],
+    ["Anota todo. Quiero números.",MK('m2_kar',{o2b:1,clue_f2:1,'+s1t_karime':1,'+sty_wit':1}),'Karime',"Ya lo tenía anotado."]]]],
    "Siguiente medición: mañana.",0)
  ]),
  f=>MT2('s1c2s',"La prueba de Memo","Resiste 40 segundos contra Memo (o elimínalo)",'Memo',0.9,0.9,0.55,1.05,3,9,false,2,{survive:40,theme:'atardecer'}),
@@ -9788,34 +9856,65 @@ const S1C2={id:2,title:"Capítulo 2: Madrugada",subtitle:"Los cimientos",estimat
  MINI('s1c2sp','sacaportero'),
  CINE('c2b',[S([-8,2,14],[-3,2,6],[-2,1.5,0],5,"Subió las gradas hasta que le temblaron las piernas. Y volvió a subir."),
   S([0,14,-2],[0,4,8],[0,1,10],4,"No era talento. Era costumbre. Y la costumbre, a veces, vale más.")],[[B,-2,8],['Memo',-5,2]]),
+ DL('s1c2e',[
+  ['Memo',"Veinte vueltas sin quejarte. Eso no se enseña, se tiene. Mañana seguimos.",null,'s1_train=grit'],
+  ['Memo',"Corriste detrás de quien manda la pelota, no detrás de la pelota. Eso es cabeza, muchacho.",null,'s1_train=tech'],
+  ['Memo',"Supiste cuándo parar y cuándo seguir. Hay campeones que nunca aprenden eso.",null,'s1_train=listen'],
+  ['Memo',"Me preguntaste cómo se gana. Hoy aprendiste cómo se vuelve. Es lo mismo, pero más largo.",null,'s1_why=grit'],
+  ['Memo',"Dijiste que aquí te sientes en casa. Mañana verás que una casa también se entrena.",null,'s1_why=heart'],
+  ['Memo',"Querías pensar como los que ganan. Hoy pensaste como los que no se rinden. Mejor.",null,'s1_why=wit'],
+  [B,"Gracias, Memo. Por no dejarme ir.",[["Mañana a las seis, otra vez.",{'+s1t_memo':1}]]]]),
  S1_CH_END(2)
 ]};
 
 // ---------- CAPÍTULO 3 ----------
 const S1C3={id:3,title:"Capítulo 3: El Campeón del Patio",subtitle:"La oportunidad",estimatedMinutes:14,steps:[
- CINE('c3a',[S([0,16,26],[0,8,14],[0,1,0],5,"Llega la noticia: Pizarro, jefe de los campeones mundiales de Cuadros, visitará el colegio."),
-  S([12,3,8],[10,2.4,3],[8,1.5,0],5,"Va a enfrentar a un retador local. Todos creen que será Nacho, el campeón del patio."),
-  S([14,3,16],[12,2.6,12],[10,1.5,10],5,"Desde el portón, un chico con bata blanca y calculadora anota algo en una libreta. Es Newton, el súper estudiante del Colegio Científico, el eterno rival del patio."),
-  S([-4,3,-3],[0,2.6,-3],[0,1.5,-8],4,"Nacho entra al patio. Todos callan.")],[['Nacho',0,-8],['Mauro',6,-3],['Newton',13,12],[B,-6,13]]),
- EXP2('c3x',"Entérate de lo que pasa. Habla con Mauro y con Nacho antes del partido.",[
+ CINE('c3a',[
+  S([-9,3.4,13],[-6,3.3,10.5],[0,2.6,-3],5,"Hora del almuerzo. Medio colegio se amontona frente al televisor del patio.",0),
+  S([0,3.2,7],[0,3.1,4.2],[0,3,-6],5,"«Pizarro, jefe de los campeones mundiales de Cuadros, visitará el colegio y jugará contra el mejor del patio.»",1),
+  S([0,3.2,7],[0,3.1,4.2],[0,3,-6],5,"«Su rival será… Nacho, el campeón del patio. El duelo, en dos semanas.»",2),
+  S([0,2.2,-3],[0,2,-1],[0,1.5,3],5,"Papu aplaude como foca. Mauro grita «¡Nacho, Nacho!». Brian, al fondo, solo mira la pantalla.",2),
+  S([14,3,16],[12,2.6,12],[10,1.5,10],5,"Desde el portón, un chico con bata blanca y calculadora anota algo en una libreta. Es Newton, el súper estudiante del Colegio Científico, el eterno rival del patio.",2)
+ ],[[B,-2.5,3,0,-6],['Papu',3.5,1.6,0,-6],['Camila',-5.5,0.6,0,-6],['Mauro',5.6,3.4,0,-6],['Karime',-6.5,3.6,0,-6],['Memo',7.5,-1,0,-6],['Newton',13,12]],
+  {x:0,z:-6,screens:[
+   {k:'news',h:'ESPECIAL: PIZARRO LLEGA AL PATIO',s:'El campeón mundial de Cuadros visitará el colegio'},
+   {k:'news',f:['pizarro'],h:'PIZARRO, CAMPEÓN MUNDIAL, VISITA EL COLEGIO',s:'Jugará contra el mejor del patio'},
+   {k:'news',f:['pizarro','nacho'],vs:1,h:'PIZARRO VS NACHO',s:'El duelo será en dos semanas, aquí en el patio'}]}),
+ CINE('c3tv',[
+  S([-9,3.4,13],[-6,3.3,10.5],[0,2.6,-3],5,"Una semana después. El mismo televisor. La misma multitud. Pero hoy nadie come.",0),
+  S([0,3.2,7],[0,3.1,4.2],[0,3,-6],5,"«Última hora: Nacho se lesionó el hombro en el entrenamiento y no podrá enfrentar a Pizarro.»",1),
+  S([0,2.2,-3],[0,2,-1],[0,1.5,3],4,"Silencio en el patio. Nadie entiende nada. Papu se atraganta con el jugo.",1),
+  S([0,3.2,7],[0,3.1,4.2],[0,3,-6],6,"«Pizarro exige un sustituto: alguien que nadie conozca. Por recomendación de un viejo maestro del patio, el elegido es… Brian.»",2),
+  S([3,2.2,-1],[0.5,2,1],[-2.5,1.6,3],5,"Brian siente doscientos ojos encima. «¿Yo?»",2)
+ ],[[B,-2.5,3,0,-6],['Papu',3.5,1.6,0,-6],['Camila',-5.5,0.6,0,-6],['Mauro',5.6,3.4,0,-6],['Karime',-6.5,3.6,0,-6],['Memo',7.5,-1,0,-6]],
+  {x:0,z:-6,screens:[
+   {k:'news',h:'ENTRENAMIENTO ESPECIAL EN EL PATIO',s:'Nacho prepara el duelo contra Pizarro'},
+   {k:'alert',f:['nacho'],h:'NACHO SE LESIONA EL HOMBRO',s:'El campeón del patio queda fuera del duelo con Pizarro'},
+   {k:'alert',f:['brian'],h:'EL SUSTITUTO: BRIAN',s:'Pizarro pidió un desconocido. Lo recomendó el entrenador Memo.'}]}),
+ EXP2('c3x',"Todos hablan de lo mismo. Habla con Mauro y con Nacho: el patio quiere pruebas antes del partido.",[
   NP('Mauro',-11,3,'m3_mau',[
-   ['Mauro',"¡Brian! Soy Mauro, el del afro. Dicen que Pizarro eligió a un desconocido para retarlo. Hasta en el Científico hacen apuestas: dicen que los de aquí juegan con el corazón y los de allá, con la cabeza."],
+   ['Mauro',"¡Brian! Soy Mauro, el del afro. ¿Viste la tele? Nacho se lesionó y Pizarro pidió a un desconocido… ¡y eres tú! Dicen que Memo te recomendó. Hasta en el Científico hacen apuestas: dicen que los de aquí juegan con el corazón y los de allá, con la cabeza."],
+   ['Mauro',"Y otra cosa, ya que andas por el colegio: la bodega del gimnasio está cerrada con candado y ahí guardan los trofeos viejos. El código es la fecha del torneo, día y mes. Nadie se acuerda de cuál fue.",null,'!clue_b1'],
    ['Mauro',"Te lo digo claro: yo voy contigo. Con perdedores o ganadores, la banda no se abandona.",[
-    ["Gracias, Mauro. Me hace falta alguien así.",MK('m3_mau',{o3a:1,'+s1t_mauro':2,'+sty_heart':1}),'Mauro',"Pues ya lo tienes, hermano."],
-    ["No me ayudes por lástima.",MK('m3_mau',{o3a:1,'+s1t_mauro':1,'+sty_grit':1}),'Mauro',"Lástima, no. Orgullo ajeno."]]]],
+    ["Gracias, Mauro. Me hace falta alguien así.",MK('m3_mau',{o3a:1,clue_b1:1,'+s1t_mauro':2,'+sty_heart':1}),'Mauro',"Pues ya lo tienes, hermano."],
+    ["No me ayudes por lástima.",MK('m3_mau',{o3a:1,clue_b1:1,'+s1t_mauro':1,'+sty_grit':1}),'Mauro',"Lástima, no. Orgullo ajeno."]]]],
    "Estaré gritando en las gradas. Con afro y todo."),
   NP('Camila',10,6,'m3_cam',[
    ['Camila',"Las fotos de Pizarro están por todas partes. Ten cuidado: los que miran desde arriba también tropiezan."],
-   ['Camila',"Y si el hombro de Nacho no está lesionado, yo soy bailarina. Algo huele raro.",[["¿Por qué lo dices?",MK('m3_cam',{o3b:1,'+s1t_camila':1,'+sty_wit':1}),'Camila',"Porque ayer comió como un toro. Los lesionados no comen así."],["No me corresponde juzgar.",MK('m3_cam',{o3b:1,'+s1t_camila':1}),'Camila',"Qué prudente. Qué aburrido."]]]],
+   ['Camila',"Y si el hombro de Nacho está lesionado, yo soy bailarina. Algo huele raro.",[["¿Por qué lo dices?",MK('m3_cam',{o3b:1,'+s1t_camila':1,'+sty_wit':1}),'Camila',"Porque ayer comió como un toro. Los lesionados no comen así."],["No me corresponde juzgar.",MK('m3_cam',{o3b:1,'+s1t_camila':1}),'Camila',"Qué prudente. Qué aburrido."]]]],
    "Mantén los ojos abiertos.",0),
   NP('Nacho',-4,-8,'m3_nac',[
-   ['Nacho',"Así que tú eres el «retador». Yo trabajé años para ese puesto y llegas tú de la nada."],
-   ['Nacho',"Mi hombro está bien. Me negué a jugar contra ti porque me parecía una burla. Pero Pizarro quiere un desconocido… y a mí me toca demostrar que no lo soy.",[
+   ['Nacho',"Así que tú eres el sustituto. Yo trabajé años para ese duelo y llegas tú de la nada, recomendado por un canal de tele."],
+   ['Nacho',"Mi hombro está bien. Dije que me dolía porque no pienso ser el adorno de Pizarro frente a las cámaras. Pero este patio no acepta a un desconocido solo porque lo diga la tele: si vas a representarnos, primero me lo demuestras a mí. Aquí. Ahora.",[
     ["No vine a quitarte nada. Vine a jugar.",{s1_nrx:'humble','+sty_heart':1,'+s1t_nacho':1},'Nacho',"Qué educado. Veremos cuánto te dura."],
     ["Entonces demuéstramelo en la cancha.",{s1_nrx:'bold','+sty_grit':1},'Nacho',"Con gusto."],
     ["Si juego bien, ¿me enseñas tu defensa?",{s1_nrx:'cheeky','+sty_wit':1,'+s1t_nacho':1},'Nacho',"…Qué descaro. Gánalo primero."]],null,0,0,'nacho_rx'],
    ['Nacho',"En la cancha. Ahora.",[["Vamos.",MK('m3_nac')]]]],
-   "Te espero en el cuadro uno.")
+   "Te espero en el cuadro uno."),
+  NP('Memo',0,-8,'m3_memo',[
+   ['Memo',"Sí, fui yo quien te recomendó. Pizarro pidió un desconocido con hambre, y no conozco a otro. No me hagas quedar mal, muchacho."],
+   ['Memo',"Pero ojo: el patio no te va a regalar nada. Primero Nacho. Después, Pizarro.",[["Entendido, Memo.",MK('m3_memo',{'+s1t_memo':1})]]]],
+   "Primero Nacho. Después, Pizarro.",0)
  ]),
  f=>MT2('s1c3m',"Nacho, el campeón","Gana la partida de 4 contra Nacho",'Nacho',0.98,0.95,0.75,1.12,3,3,false,4,{rivals:['Ernesto','Papu'],hazards:['wind'],theme:'atardecer'}),
  CINE('c3b',[S([-1,2.4,-2],[-3,2.2,-4],[-5,1.5,-8],5,"Brian ganó… por un punto. Nacho se quedó mirándolo, sin entender cómo.")],[['Nacho',-5,-8],[B,-3,12],['Memo',0,-8]]),
@@ -9825,7 +9924,7 @@ const S1C3={id:3,title:"Capítulo 3: El Campeón del Patio",subtitle:"La oportun
    ["Le tiendo la mano, Nacho. Hoy nos hiciste jugar mejor a todos.",{s1_nacho:'friend','+s1t_nacho':3,'+sty_heart':1},'Nacho',"…Quizá me equivoqué contigo. Quizá no."],
    ["Se agradece el partido y se vuelve a entrenar.",{s1_nacho:'neutral','+s1t_nacho':1,'+sty_wit':1},'Nacho',"Eso suena a lo que haría yo."],
    ["No digo nada. Todavía no termino de ganarte.",{s1_nacho:'rival','+sty_grit':1},'Nacho',"Entonces esto no se acaba aquí."]],null,0,0,'mano'],
-  ['Nacho',"Pizarro viene en dos semanas. Prepárate, retador.",null]]),
+  ['Nacho',"Pizarro llega en una semana. Prepárate, retador.",null]]),
  CINE('c3c',[S([6,5,14],[0,3,10],[-3,1.5,12],5,"Nacho se fue sin mirar atrás. Pero algo, en la forma de caminar, ya no era el de antes.")],[['Nacho',-5,-8],[B,-3,12]]),
  S1_CH_END(3)
 ]};
@@ -9853,6 +9952,7 @@ const S1C4={id:4,title:"Capítulo 4: La Duda",subtitle:"La noche más larga",est
     ["Tengo miedo de decepcionarlos a todos.",MK('m4_kar',{'+s1t_karime':1,'+sty_heart':1}),'Karime',"Si los decepcionas, igual aquí estaremos. Eso es lo bonito."]]]],
    "Mañana te traigo café. Del malo, pero café.",1),
   NP('Memo',0,-8,'m4_memo',[
+   ['Memo',"Si te dan ganas de rendirte, acuérdate de mi carnet: quince partidos perdidos antes del primero ganado.",null,'lore_carnet'],
    ['Memo',"Siéntate. Mi rodilla ya no me deja subir las gradas. ¿Sabes por qué empecé a entrenar a gente? Porque yo también tuve miedo.",null,'s1_night!=quit'],
    ['Memo',"Te vi salir de aquí con la cabeza baja. Yo hice lo mismo una vez, a tu edad. Y estuve a punto de no volver.",null,'s1_night=quit'],
    ['Memo',"No tienes que ganarle a Pizarro, muchacho. Tienes que llegar al último punto siendo tú.",[
@@ -9883,7 +9983,7 @@ const S1C4={id:4,title:"Capítulo 4: La Duda",subtitle:"La noche más larga",est
 ]};
 
 // ---------- CAPÍTULO 5 ----------
-const s1Pick=(id,f,done)=>{const A=[['mauro','Mauro','Entrenar con Mauro (aguante: +1 vida en la final)'],['dylan','Dylan','Entrenar con Dylan (reflejos: los rivales se verán más lentos)'],['karime','Karime','Entrenar con Karime (cabeza fría: la pelota se verá más lenta)']].filter(x=>!done.includes(x[0]));
+const s1Pick=(id,f,done)=>{const A=[['mauro','Mauro','Entrenar con Mauro (aguante: +1 vida en la final)'],['dylan','Dylan','Entrenar con Dylan (reflejos: golpe un poco más fuerte en la final)'],['karime','Karime','Entrenar con Karime (cabeza fría: golpe un poco más fuerte en la final)']].filter(x=>!done.includes(x[0]));
   return DL(id,[[ 'Memo',"El tiempo se acaba y las fuerzas no. Elige con quién entrenas.",A.map(x=>[x[2],{[id.endsWith('1')?'s1_p1':id.endsWith('2')?'s1_p2':'s1_p3']:x[0],['+s1t_'+x[0]]:1},'Memo',"Buena elección. Ve."]),null,0,0,done.length?undefined:'sesion1']]);};
 const S1C5={id:5,title:"Capítulo 5: El Montaje",subtitle:"Todo el patio lo apoya",estimatedMinutes:20,steps:[
  CINE('c5a',[S([0,6,26],[0,3,12],[0,1.5,6],5,"Los días pasan. Brian corre, sube, cae, se levanta. Y el patio comienza a seguirlo."),
@@ -9974,6 +10074,8 @@ const S1C7={id:7,title:"Capítulo 7: El Jefe de los Campeones",subtitle:"Hasta e
   S([-6,2,14],[-3,2,10],[0,1.5,8],4,"Brian respira. Memo está en su esquina.")],[['Pizarro',0,-8],[B,-4,12],['Memo',-5,12],['Nacho',5,12]]),
  EXP2('c7x',"Habla con Memo y con Pizarro para empezar el combate.",[
   NP('Memo',-5,12,'m7_memo',[
+   ['Memo',"Y guarda esa medalla. No es de cartón: es de los que vuelven.",null,'lore_medalla'],
+   ['Memo',"La canción ya tiene final, ¿verdad? Hoy lo cantamos entre todos.",null,'lore_letra&s1_memo_corner'],
    ['Memo',"Escúchame. No pienses en el título. Piensa en la siguiente pelota. Y en la siguiente.",null],
    [B,"¿Y si pierdo?",[
     ["Entonces entraré a ese cuadro igual.",MK('m7_memo',{'+sty_grit':1}),'Memo',"Perfecto. Esa es la actitud."],
@@ -9990,7 +10092,7 @@ const S1C7={id:7,title:"Capítulo 7: El Jefe de los Campeones",subtitle:"Hasta e
    "En la cancha, retador.")
  ]),
  f=>DL('s1c7v',[['Memo',s1EdgeText(f)],...((f.s1_favors||0)>=3?[['Memo',"Y Chepe, Camila, Papu… medio colegio está en las gradas porque les ayudaste cuando nadie miraba. Eso también juega, muchacho."]]:[]),['Memo',"Recuerda: no es contra Pizarro. Es contra tus ganas de rendirte. Ahora sal.",[["Vamos, Memo.",{}]]]]),
- f=>{const e=s1Edge(f);return MT2('s1c7m',"Pizarro, jefe de los campeones","Gana la partida de 6 contra Pizarro (superpoderes)",'Pizarro',+(1.2*e.rs).toFixed(3),+(1.2*e.rs).toFixed(3),+e.ag.toFixed(3),+(1.3*e.bs).toFixed(3),e.lives,4,true,6,{theme:'noche'});},
+ f=>{const e=s1Edge(f);return MT2('s1c7m',"Pizarro, jefe de los campeones","Gana la partida de 6 contra Pizarro (superpoderes)",'Pizarro',+(1.2*e.rs).toFixed(3),+(1.2*e.rs).toFixed(3),+e.ag.toFixed(3),+(1.3*e.bs).toFixed(3),e.lives,4,true,6,{hitMult:+e.hm.toFixed(3),theme:'noche'});},
  CINE('c7b',[S([0,8,10],[0,4,2],[0,1.5,-2],5,"El último punto cayó. El patio entero se quedó en silencio… y luego estalló."),
   S([-8,2,6],[-4,2,3],[-2,1.5,2],6,"Memo lo abrazó. Pizarro le dio la mano: «Eres uno de nosotros»."),
   S([0,22,30],[0,12,18],[0,1,0],6,"Brian no ganó por ser el mejor. Ganó por no rendirse.")],[[B,-2,2],['Memo',-4,3],['Pizarro',2,-2],['Nacho',4,5]]),
@@ -10031,8 +10133,12 @@ function s1Epilogue(f){const r=[];
  r.push(f.s1_newton==='friend'?"Newton viene a entrenar los sábados al patio. Todavía no entiende por qué se divierte tanto.":(f.s1_newton==='study'?"Newton y Brian intercambian apuntes: estrategia por ritmo, números por corazonadas.":"Newton anotó el nombre de Brian en una libreta roja. Revancha pendiente, Científico contra Humanístico."));
  if(f.s1_bet==='mango')r.push("En el árbol de Papu aún hay una libreta ajena. Alguien vendrá por ella.");
  r.push(f.s1_end==='stay'?"Brian decidió quedarse en el patio. «Aquí empezó todo».":(f.s1_end==='later'?"Brian le prometió a Pizarro que algún día jugaría con los campeones.":"Brian le pidió a Pizarro que le enseñara a dirigir. Pizarro dijo que sí."));
+ if(f.val_stay==2)r.push("El profesor Valerio rompió su carta de renuncia. En la pizarra del fondo escribió: «Todo mensaje borroso merece otra oportunidad».");else if(f.val_stay==1)r.push("Valerio todavía piensa si renunciar… pero ya no está solo con esa carta.");
+ if(f.lore_balon)r.push("El balón firmado volvió a la vitrina. Nacho se tomó una foto con él, cuando creyó que nadie lo veía.");
+ if(f.lore_mangoro)r.push("Papu pintó un mango dorado en la pared del comedor. Nadie sabe por qué, salvo Brian.");
+ if(f.lore_libreta)r.push("Jax habló de un «Doctor» de gafas oscuras. Brian tiene la sensación de que lo volverá a oír.");
  return r;}
-function s1SaveCarry(f){try{const o={};Object.keys(f).forEach(k=>{if(/^(s1_|s1t_|sty_)/.test(k))o[k]=f[k];});o.s1_medals=s1MedCount(f);o.s1_ending=s1PickEnding(f);localStorage.setItem('cuadros3d_s1carry',JSON.stringify(o));}catch(e){}}
+function s1SaveCarry(f){try{const o={};Object.keys(f).forEach(k=>{if(/^(s1_|s1t_|sty_|lore_|val_)/.test(k))o[k]=f[k];});o.s1_medals=s1MedCount(f);o.s1_ending=s1PickEnding(f);localStorage.setItem('cuadros3d_s1carry',JSON.stringify(o));}catch(e){}}
 function s1LoadCarry(){try{return JSON.parse(localStorage.getItem('cuadros3d_s1carry')||'null')||{};}catch(e){return {};}}
 function showS1ChapterEnd(step,chapter,flags,finish){
   try{sfx.playSecretFanfare();}catch(e){}
@@ -10922,6 +11028,7 @@ class StoryUI {
         game.story.opponentReactionMult = opp.reaction || 1.0;
         game.story.opponentAggression = opp.aggression || 0.75;
         game.story.ballSpeedMultiplier = rules.ballSpeedMultiplier || 1.0;
+        game.story.hitMult = rules.hitMult || 1.0;
         applyTheme(rules.theme || 'patio');
         if (isFinalBattle(game.story.step || storyEngine.getCurrentStep())) epicStart(); else epicStop(true);
         players.forEach(p => { p.isStoryAlly = false; });
@@ -11531,6 +11638,15 @@ class StoryUI {
  dylan:{t:'Reto de reflejos',o:'Gana la partida contra Dylan',opp:'Dylan',spd:1.0,rea:1.0,agg:0.8,ball:1.2,lives:3,ai:3,size:2,c:60,xp:40,theme:'atardecer'}
       };
       const SCH_ITEMS = [
+       {id:'libreta',k:'note',x:1.8,z:-5.5,show:'_s=1&_c>=4',get:{inv_libreta:1},msg:'Una libreta olvidada entre los casilleros 📓'},
+       {id:'cuerda',k:'key',x:-12.6,z:-22.4,show:'_s=1&_c>=6',get:{inv_cuerda:1},msg:'Una cuerda de guitarra nueva, en una repisa 🎸'},
+       {id:'cintacorta',k:'note',x:-11.2,z:-21.6,show:'_s=2&_c>=4',get:{inv_cintacorta:1},msg:'Un trozo de la cinta del entrenador, cortado a tijera 🎞️'},
+       {id:'ricardo',k:'page',x:-11.2,z:-21.6,show:'_s=2&memo_writes&_c=final',get:{inv_ricardo:1},msg:'Un sobre con el nombre de Memo ✉️'},
+       {id:'carnet',k:'note',x:-14.0,z:-26.2,show:'_s=1&_c>=2',get:{inv_carnet:1},msg:'Encontraste un carnet escolar muy viejo 🪪'},
+       {id:'carta',k:'page',x:-6.0,z:14.5,show:'_s=1&_c>=2',get:{inv_carta:1},msg:'Una carta doblada, tirada en la Dirección ✉️'},
+       {id:'llavevit',k:'key',x:-3.5,z:15.5,show:'_s=1&pz_pizarra2',get:{inv_llavevit:1},msg:'Encontraste una llavecita dorada 🗝️'},
+       {id:'cable',k:'note',fl:2,x:11.5,z:-6.0,show:'_s=2&_c>=2',get:{inv_cable:1},msg:'Encontraste un cable de audio 🔌 (laboratorio)'},
+       {id:'grabadora',k:'note',fl:2,x:-3.0,z:-40.0,show:'_s=2&pz_azotea',get:{inv_grabadora:1},msg:'Una grabadora vieja entre las macetas 🎙️'},
        {id:'llave',k:'key',x:3.6,z:-17.0,show:'_s=1&sq_llave=1',get:{sq_llave:2},msg:'Encontraste la llave de los casilleros 🔑'},
        {id:'botiq',k:'kit',x:-9.6,z:12.1,show:'_s=1&sq_botiquin=1',get:{sq_botiquin:2},msg:'Encontraste el botiquín de Camila 🩹'},
        {id:'calc',k:'calc',x:-4.2,z:-28.6,show:'_s=1&sq_calc=1',get:{sq_calc:2},msg:'Encontraste la calculadora de Newton 🧮'},
@@ -11563,10 +11679,20 @@ class StoryUI {
       const SCH_SIGNS = [
        {id:'stairs',x:0,z:-31.0,r:2.2,t:'Escaleras',s:1,lines:['Las escaleras al segundo piso están cerradas con una cinta: «SEGUNDO PISO — PRÓXIMAMENTE. Biblioteca, laboratorio y azotea. Se abre en la Temporada 2».',[B,"Algún día subiré. Por ahora, bastante tengo con el patio."]]},
        {id:'plano',x:1.4,z:-3.0,r:1.7,t:'Plano de evacuación',lines:['«Usted está aquí.»',[B,"Yo también estoy aquí. Gracias por la confirmación."]]},
+       {id:'fila',s:1,x:9.7,z:-23.2,r:2.2,t:'Placas del comedor',lines:['Cuatro placas con nombre en el piso. Un cartelito: «Fila del comedor. Pise los nombres en el orden de la fila: del primero al último».'],get:{}},
+       {id:'bandera',s:1,x:12.4,z:-17.4,r:2.2,t:'Placas del acto cívico',lines:['Tres placas de colores. Un cartel viejo: «Acto cívico: se pisa de afuera hacia adentro, como se lee nuestra bandera».'],get:{}},
+       {id:'poema1',s:1,x:-6.0,z:-12.5,r:2.2,t:'Verso en la pared',lines:['Alguien escribió con tiza en la pared: «Cuando cae la noche, la luna manda primero. Después llega el sol que la despide».'],get:{clue_p1:1}},
+       {id:'poema2',s:1,x:14.0,z:-12.5,r:2.2,t:'Verso en la pared',lines:['Otra línea, con la misma letra: «Luego suena la campana del recreo, y al final brilla la estrella del patio».'],get:{clue_p2:1}},
+       {id:'mural1',s:1,x:-1.2,z:-23.0,r:2.2,t:'Mural de Papu',lines:['Un mural pintado con mangos: «Mi rival tuvo tres maestros. Primero le enseñaron a aguantar. Después, a reaccionar rápido. Al final, a pensar con la cabeza fría».'],get:{}},
+       {id:'est1',s:2,x:-6.0,z:-8.6,r:2.2,t:'Mural de estaciones',lines:['Un mural desteñido en la pared. Se lee: «Primero todo florece. Luego el sol aprieta».'],get:{clue_e1:1}},
+       {id:'est2',s:2,x:8.6,z:-17.8,r:2.2,t:'Mural de estaciones',lines:['La otra mitad del mural: «Después caen las hojas. Y al final, todo se cubre de blanco».'],get:{clue_e2:1}},
+       {id:'alfombra1',s:2,x:-1.2,z:-23.0,r:2.2,t:'Dibujo en la pared',lines:['Alguien dibujó con tiza la alfombra de Nikita y tres flechas: «Primero se inclina a la derecha. Después, hacia abajo. Y para terminar, a la izquierda».'],get:{}},
+       {id:'foto1',s:2,x:-1.2,z:-27.4,r:2.2,t:'Foto del equipo',lines:['Una foto enmarcada del equipo. Debajo, una frase: «De izquierda a derecha, en el orden en que fueron llegando al equipo: Sibaja, Corrales, Sebastián y por último Amanda».'],get:{}},
+       {id:'afiche',s:1,x:11,z:-10.6,r:2.2,t:'Afiche del torneo',lines:['Un afiche amarillento: «GRAN TORNEO DE CUADROS DEL PATIO — 14 de agosto. Inscripciones en la bodega».'],get:{clue_b2:1}},
        {id:'maq',x:12.9,z:-8.2,r:1.7,t:'Máquina expendedora',lines:['La máquina de jugos zumba como un gato satisfecho. Tiene un cartel: «Solo hoy: dos por uno… en teoría».',[B,"En práctica no tengo monedas."]]},
-       {id:'trofeo',x:-14.2,z:13.5,r:2.0,t:'Vitrina de trofeos',lines:['Vitrina: «Torneo de Cuadros del Patio, hace más de veinte años. Campeón: M.». El apellido está borroso, pero hay una foto: un muchacho levantando la pelota con las dos manos.',[B,"…Esa sonrisa la conozco."],'Una etiqueta al pie: «Casillero dorado, 3.er dígito: 4».'],get:{clue_l3:1}},
-       {id:'pizarra',x:-14.4,z:-13.4,r:1.9,t:'Pizarra del aula 1',lines:['La pizarra dice: «¿Cuántas vidas tiene un cuadro? Respuesta: las que uno se atreva a perder.»','En la esquina, a lápiz: «Casillero dorado, 1.er dígito: 2».'],get:{clue_l1:1}},
-       {id:'menu',x:-9.5,z:-5.0,r:2.0,t:'Menú del comedor',lines:['Menú de hoy: gallo pinto, burrito de pinto, huevo y jugo. Debajo, con letra chueca: «Sin quejas. — Chepe».','Al reverso, pegado con cinta: «Casillero dorado, 2.º dígito: 1».'],get:{clue_l2:1}},
+       {id:'trofeo',x:-14.2,z:13.5,r:2.0,t:'Vitrina de trofeos',lines:['Vitrina: «Torneo de Cuadros del Patio, hace más de veinte años. Campeón: M.». El apellido está borroso, pero hay una foto: un muchacho levantando la pelota con las dos manos.',[B,"…Esa sonrisa la conozco."],'Una etiqueta al pie: «Casillero dorado, 3.er número: las esquinas de un cuadro del patio».'],get:{clue_l3:1}},
+       {id:'pizarra',x:-14.4,z:-13.4,r:1.9,t:'Pizarra del aula 1',lines:['La pizarra dice: «¿Cuántas vidas tiene un cuadro? Respuesta: las que uno se atreva a perder.»','En la esquina, a lápiz, una cuenta: «Casillero dorado, 1.er número: 8 − 6».'],get:{clue_l1:1}},
+       {id:'menu',x:-9.5,z:-5.0,r:2.0,t:'Menú del comedor',lines:['Menú de hoy: gallo pinto, burrito de pinto, huevo y jugo. Debajo, con letra chueca: «Sin quejas. — Chepe».','Al reverso, pegado con cinta: «Casillero dorado, 2.º número: cuántas bebidas hay en este menú».'],get:{clue_l2:1}},
        {id:'escenario',x:9.2,z:-31.0,r:2.2,t:'Escenario',lines:['Alguien dejó un micrófono sobre el escenario.',[B,"Probando, probando… Mejor lo dejo, que luego me toca cantar."]]},
        {id:'banoA',x:8.7,z:-5.0,r:1.8,t:'Baño de niños',lines:['El baño de niños huele a limón y a recreo. Hay un cartel: «Lávese las manos. Sí, usted».',[B,"Mensaje recibido."]]},
        {id:'banoB',x:13.3,z:-5.0,r:1.8,t:'Baño de niñas',lines:['Un cartel pegado en el espejo dice: «El patio se gana con calma, no con gritos».']},
@@ -11590,6 +11716,7 @@ class StoryUI {
         ['Chepe Mochilas',"Cuando necesites un jugo, ya sabes. Y que Memo te vea siempre con la mochila al hombro.",null,'sq_llave=3']])},
        {n:'Chepe Mochilas',x:-12.2,z:0.1,show:'_s=2',face:1.2,dlg:sd('chepe2',[['Chepe Mochilas',"Entrenador, aquí el jugo del equipo siempre es gratis. Pero no se lo diga a Corrales: lo anotaría en un cuaderno."]])},
        {n:'Camila',x:-6.2,z:0.2,show:'_s=1',face:-1.2,dlg:sd('camila',[
+        ['Camila',"Brian, guardé hielo y vendas en la enfermería por si mañana las necesitas. No es por ti… bueno, sí es por ti.",[["Eres la mejor, Camila.",{sch_cam6:1,'+s1t_camila':1},'Camila',"Lo sé. Anótalo en tu lista de agradecimientos."]],'_c>=6&!sch_cam6'],
         ['Camila',"Hoy estoy ocupada: el comedor es una locura. Pásate más tarde, Brian.",null,'_c<2'],
         ['Camila',"Brian, qué bueno verte. ¡Perdí el botiquín del colegio! Debe estar en la Dirección: lo dejé ahí después de curarle la rodilla a un niño de séptimo.",null,'!sq_botiquin&_c>=2'],
         [B,"¿La rodilla de Memo?",null,'!sq_botiquin&_c>=2'],
@@ -11605,13 +11732,55 @@ class StoryUI {
           ["Acepto el reto.",{__chal:'ernesto'},'Ernesto',"¡Así se habla! A la cancha, pero con cuidado: aquí hay migas."],
           ["Ahora no, Ernesto.",{},'Ernesto',"Cuando se te acaben las excusas."]],'!chal_ernesto'],
         ['Ernesto',"Me ganaste en mi propio comedor. El postre es tuyo… y la revancha, también cuando quieras.",null,'chal_ernesto']])},
+       {n:'Valerio',x:-12.5,z:-14.5,show:'_s=1&_c>=2',face:0.5,dlg:sd('valerio',[
+        ['Valerio',"Brian… perdona, hoy no tengo cabeza para el patio. Llevo semanas con algo que pesa más que el maletín.",null,'!inv_carta&!lore_carta'],
+        ['Valerio',"¿Esa carta? ¿De dónde la sacaste? La escribí a las tres de la mañana y no tuve valor de entregarla.",null,'inv_carta&!lore_carta'],
+        ['Valerio',"Pensaba renunciar. Veinte años enseñando y siento que a nadie le importa. Que todo se va con el timbre.",[
+          ["Usted me enseñó que se puede mejorar, profe.",{lore_carta:1,val_stay:2,inv_marcador:1,'+s1t_valerio':2},'Valerio',"…Eso necesitaba oír. Rompo la carta. Toma mi marcador de la suerte: una pizarra del fondo guarda un mensaje borroso. Escríbele encima."],
+          ["Cada recreo alguien se acuerda de sus clases.",{lore_carta:1,val_stay:2,inv_marcador:1,'+s1t_valerio':2},'Valerio',"Qué bonito. Rompo la carta. Toma mi marcador: la pizarra del aula del fondo lleva meses borrosa."],
+          ["Piénselo con calma, profe.",{lore_carta:1,val_stay:1,inv_marcador:1},'Valerio',"Lo pensaré. Y gracias. Toma el marcador: ayuda a la pizarra del fondo, que lleva meses borrosa."]],'inv_carta&!lore_carta'],
+        ['Valerio',"Gracias por no dejarme solo con esa carta. Aquí sigo.",null,'lore_carta']])},
+       {n:'Jax',x:0.5,z:-8.5,show:'_s=1&_c>=4',face:0.4,dlg:sd('jax',[
+        ['Jax',"Gafas de sol bajo techo. Cosa mía. ¿Buscas algo, campeón?",null,'!inv_libreta&!lore_libreta'],
+        ['Jax',"Esa libreta… la dejé olvidada. No la leas. Bueno, ya la leíste.",null,'inv_libreta&!lore_libreta'],
+        ['Jax',"Hay gente que me paga por mirar partidos y anotar quién tiene miedo. Un tipo de otro colegio, de gafas aún más oscuras que las mías. Nunca me dijo su nombre. Solo que le gusta que le digan «Doctor».",[
+          ["Gracias por contármelo.",{lore_libreta:1,'+sty_wit':1},'Jax',"No me des las gracias. Dame tiempo."],
+          ["Deberías dejar ese trabajo.",{lore_libreta:1,'+sty_heart':1},'Jax',"Quizá algún día. Pero no hoy."]],'inv_libreta&!lore_libreta'],
+        ['Jax',"Ya sabes mucho de mí. Ya me debes uno.",null,'lore_libreta']])},
        {n:'Memo',x:-4.8,z:-4.6,show:'_s=1&_c>=2',face:1.8,dlg:sd('memo',[
+        ['Memo',"¿Castro? ¿Nacho es hijo de Charlie Castro? Muchacho… Charlie fue mi mejor amigo. Jugábamos juntos desde chiquitos.",null,'lore_balon&!lore_castro'],
+        ['Memo',"Esa final la gané yo… pero perdí algo más. Charlie nunca me lo perdonó, y yo nunca me atreví a pedirle perdón. No le digas nada a Nacho todavía.",[
+          ["No diré nada. Pero algún día tendrás que hablar con él.",{lore_castro:1,'+s1t_memo':2},'Memo',"Lo sé. Algún día."],
+          ["Quizá Nacho merece saberlo.",{lore_castro:1,'+s1t_memo':1,'+sty_heart':1},'Memo',"Quizá. Pero no hoy, muchacho."]],'lore_balon&!lore_castro'],
+        ['Memo',"Ese baúl… no lo abría desde hace años. ¿Esa medalla? Es del partido dieciséis. La guardé porque en el reverso escribí una sola palabra: «Volví».",null,'inv_medalla&!lore_medalla'],
+        ['Memo',"A veces uno necesita una medalla para acordarse de que sí pudo. Quédate con ella un rato. Cuando juegues la final, recuerda: lo importante es volver.",[
+          ["La cuidaré, Memo.",{lore_medalla:1,'+s1t_memo':2},'Memo',"Sé que sí."],
+          ["Ya volviste tú. Ahora volvemos juntos.",{lore_medalla:1,'+s1t_memo':2,'+sty_heart':1},'Memo',"…Muchacho. Qué sentimental te pusiste."]],'inv_medalla&!lore_medalla'],
+        ['Memo',"Pusiste mi cinta y mi canción junto a la silla… Pocos entienden que en una esquina no solo se sienta uno: se sientan todos los que te trajeron.",[
+          ["Mañana todos estarán contigo.",{lore_banderin:1,s1_memo_corner:1,'+s1t_memo':2},'Memo',"Mañana todos estarán contigo, muchacho. Eso sí te lo prometo."],
+          ["Gracias por esperarme tantos años.",{lore_banderin:1,s1_memo_corner:1,'+s1t_memo':2,'+sty_heart':1},'Memo',"Valió la pena cada uno."]],'inv_banderin&!lore_banderin'],
+        ['Memo',"Esa guitarra no sonaba hace veinte años. ¿Y esta hoja? La empecé el año que dejé de jugar. Nunca le encontré el final.",null,'inv_letra&!lore_letra'],
+        ['Memo',"Quizá el final lo escribas tú mañana, en la cancha. Guárdala. Me hace bien saber que alguien la tiene.",[
+          ["Yo le pongo el final, Memo.",{lore_letra:1,'+s1t_memo':2,'+sty_heart':1},'Memo',"Trato hecho, muchacho."],
+          ["Mejor lo escribimos juntos.",{lore_letra:1,'+s1t_memo':2},'Memo',"Eso suena mejor todavía."]],'inv_letra&!lore_letra'],
+        ['Memo',"…Ese carnet. ¿De dónde lo sacaste? Mira esa cara: yo, con quince años y cero partidos ganados.",null,'inv_carnet&!lore_carnet'],
+        ['Memo',"Perdí quince partidos seguidos. Quince. Cada recreo me sentaba en las gradas a esperar que alguien se aburriera de ganar.",null,'inv_carnet&!lore_carnet'],
+        ['Memo',"Don Aurelio, el conserje, me dijo: «No importa quién gane, importa quién vuelve mañana». Volví. Y el partido dieciséis… lo gané.",[
+          ["Por eso nunca te rindes.",{lore_carnet:1,'+s1t_memo':2},'Memo',"Por eso nunca dejo que ustedes se rindan. El carnet quédatelo: es tuyo."],
+          ["Yo perdería quince por ganar uno.",{lore_carnet:1,'+s1t_memo':2,'+sty_heart':1},'Memo',"Ojalá no te hagan falta quince. Gracias, muchacho."]],'inv_carnet&!lore_carnet'],
+        ['Memo',"Esa cinta… la bordaron los de la fila de atrás, los que nunca jugaban. Yo era capitán desde la banca. Me la dejaron en el casillero el día que quise renunciar.",[
+          ["Te la dejaron porque creían en ti.",{lore_cinta:1,'+s1t_memo':2},'Memo',"Y yo sin darme cuenta. Gracias por traérmela."],
+          ["Ahora el capitán eres tú para todos nosotros.",{lore_cinta:1,'+s1t_memo':2,'+sty_heart':1},'Memo',"Qué bruto eres, me vas a hacer llorar frente al café."]],'inv_cinta&!lore_cinta'],
         ['Memo',"Muchacho. Aquí me sirven el café sin preguntar. Hace veinte años me servían jugo y aun así me quedaba dormido.",null,'!sch_memo'],
         ['Memo',"Mira el trofeo de la Dirección, pero no mires mucho. Los trofeos viejos se ponen sentimentales.",[
           ["Memo, ¿esa foto eres tú?",{sch_memo:1,'+s1t_memo':1},'Memo',"…No sé de qué foto hablas. Toma café."],
           ["Gracias por traerme hasta aquí, Memo.",{sch_memo:1,'+s1t_memo':1,'+sty_heart':1},'Memo',"No me des las gracias. Dámelas ganando."]],'!sch_memo'],
         ['Memo',"Ve a recorrer el colegio. Un jugador que no conoce su casa no sabe defenderla.",null,'sch_memo']])},
        {n:'Papu',x:11.0,z:-14.2,show:'_s=1',face:-1.5,dlg:sd('papu',[
+        ['Papu',"¿Ese mango dorado? ¡Shhh! Es de mi abuela. Plantó el mango de su casa el día que nací… y cada vez que lo extraño, pinto uno de oro.",null,'inv_mangoro&!lore_mangoro'],
+        ['Papu',"Dicen que me río de todo. Pero cuando te vi caer y levantarte, pensé: yo también podría. Eso no se lo digo a nadie. ¿Lo guardas?",[
+          ["Lo guardo, Papu. Y gracias.",{lore_mangoro:1,'+s1t_papu':2},'Papu',"Ya, ya, no te pongas sentimental."],
+          ["Yo también te necesito de rival.",{lore_mangoro:1,'+s1t_papu':2,'+sty_grit':1},'Papu',"¡Eso sí! Mañana te gano."]],'inv_mangoro&!lore_mangoro'],
         ['Papu',"¿La púa de Mauro? Ah, sí: me la dieron por una libreta. Pero Karime la quiere de vuelta… dile que me debe un mango.",[["Se lo digo.",{tru:3}]],'tru=2'],
         ['Papu',"¡Shhh! ¿Me seguiste? Estoy escondiendo mangos. Los de afuera son del recreo; estos son «de reserva».",null,'!sq_mangos'],
         ['Papu',"Pero me da pereza buscarlos: se me perdieron tres por el colegio. ¿Me los traes? Te doy comisión.",[
@@ -11655,16 +11824,40 @@ class StoryUI {
           ["No hace falta…",{},'Karime',"Hace falta. Pero está bien."]],'!sq_notas'],
         ['Karime',"Comedor, casilleros y dirección. Las notas están dobladas en cuatro.",null,'sq_notas=1'],
         ['Karime',"Tres notas. Mira lo que dicen: «Gánale.» «Aquí estamos contigo.» «No te rindas, el patio es tuyo.» Con esto armo la pancarta.",[["Gracias, Karime. De verdad.",{sq_notas:3,'+s1t_karime':1},'Karime',"Que se vea desde las gradas."]],'sq_notas=2'],
-        ['Karime',"La pancarta está lista. Mañana, mira hacia arriba.",null,'sq_notas=3']])},
+        ['Karime',"La pancarta está lista. Mañana, mira hacia arriba.",null,'sq_notas=3'],
+        ['Karime',"Hoy no te voy a dar más datos. Solo esto: pase lo que pase, ya ganaste algo que nadie veía.",[["Gracias, Karime.",{sch_kar7:1,'+s1t_karime':1},'Karime',"Que Memo no se entere de que me puse sentimental."]],'_c>=7&!sch_kar7']])},
        {n:'Nacho',x:-12.0,z:15.0,show:'_s=1&_c>=3',face:0.6,dlg:sd('nacho',[
+        ['Nacho',"Memo te miraba raro cuando dijiste mi apellido, ¿verdad? Mi papá nunca habla de él. Solo dice: «Algunas amistades se rompen en una cancha».",null,'lore_castro&!lore_castro_n'],
+        ['Nacho',"Si sabes algo que yo no sé, dímelo algún día. O mejor: que me lo diga él.",[["Se lo diré a Memo.",{lore_castro_n:1,'+s1t_nacho':1}]],'lore_castro&!lore_castro_n'],
+        ['Nacho',"…¿Ese balón? Es el de la final de hace veinte años. Mi papá, Charlie Castro, la perdió contra Memo. Nunca lo superó.",null,'inv_balon&!lore_balon'],
+        ['Nacho',"Por eso quise ser mejor que Memo… y terminé de ornamento de Pizarro. Gracias por traérmelo, Brian.",[
+          ["Tu papá estaría orgulloso de verte jugar.",{lore_balon:1,'+s1t_nacho':2},'Nacho',"…Eso sí me lo creo. Guárdalo tú; yo ya tengo su firma en la cabeza."],
+          ["La próxima final la ganas tú.",{lore_balon:1,'+s1t_nacho':2,'+sty_wit':1},'Nacho',"No lo prometo. Pero contigo de rival, mejor."]],'inv_balon&!lore_balon'],
         ['Nacho',"El director me citó por no jugar contra ti. Y por jugar al final. No entiendo cuál es la falta.",null,'!sch_nac'],
         ['Nacho',"Mira, Brian: aquí adentro nadie nos ve. Dime la verdad: ¿de verdad crees que Pizarro es humano?",[
           ["Creo que es un gran jugador. Nada más.",{sch_nac:1,'+s1t_nacho':1},'Nacho',"Entonces es humano. Y a los humanos se les gana."],
           ["Creo que le tiene miedo a perder.",{sch_nac:1,'+s1t_nacho':1,'+sty_wit':1},'Nacho',"…Esa respuesta me gustó."]],'!sch_nac'],
         ['Nacho',"Entrénate. Yo ya me fui a casa en mi cabeza.",null,'sch_nac']])},
        {n:'Sebastián',x:7.6,z:-29.8,show:'_s=2',face:0.2,dlg:sd('seb2',[
+  ['Sebastián',"¿Una grabadora? ¡Esa es la de mi hermano mayor! Grabó el primer Quiz Musical del colegio… y nunca pudo terminarlo.",null,'inv_grabadora&!lore_grabadora'],
+  ['Sebastián',"Yo empecé con la radio para terminar lo que él dejó. Cada vez que armo un quiz, es como si él estuviera detrás de la cabina.",[
+    ["Lo van a terminar juntos.",{lore_grabadora:1,'+t_sebastian':2},'Sebastián',"Ya lo estamos haciendo. Gracias, entrenador."],
+    ["Déjame ser tu primer invitado.",{lore_grabadora:1,'+t_sebastian':2},'Sebastián',"¡Hecho! Y tú eliges la canción."]],'inv_grabadora&!lore_grabadora'],
   ['Sebastián',"¿El cuaderno de Corrales? Lo usé de apoyo para la cámara. Se lo dejé a Sibaja para que anotara sus tiros.",[["Voy con Sibaja.",{cad:2}]],'cad=1'],['Sebastián',"Entrenador, lo esperaba. Armamos el «Quiz Musical» de la radio del colegio: Memo, Sibaja, yo… y usted. Suena una melodía en 8 bits y hay que adivinar cuál es.",[["¡A jugar!",{__mini:'quiz'},'Sebastián',"¡Micrófono encendido!"],["Luego.",{},'Sebastián',"El micrófono no se va a ir."]]]])},
  {n:'Memo',x:4.4,z:-28.6,show:'_s=2',face:-0.3,dlg:sd('memo2',[
+  ['Memo',"Charlie… me escribió. «Tarde veinte años en contestar, pero llegué a tiempo para verte entrenar a otro». Dice que estará en la última grada de la final.",[
+    ["Entonces hay que ganar por los dos.",{lore_ricardo:1,ricardo_comes:1,'+t_memo':2},'Memo',"Gánala por todos. Yo ya gané algo hoy."],
+    ["Dile que reserve un buen asiento.",{lore_ricardo:1,ricardo_comes:1,'+t_memo':2},'Memo',"Se lo diré. Con letra bonita, para que no se arrepienta."]],'inv_ricardo&!lore_ricardo'],
+  ['Memo',"Esa «C»… es de Charlie. La tejió su abuela, y me la prestó la noche de la final. Nunca se la devolví.",null,'inv_bufanda&!lore_bufanda'],
+  ['Memo',"La «C» de Charlie Castro, el papá de Nacho. Se la lleva de vuelta alguien que no sea yo… o la llevo yo, por fin.",null,'inv_bufanda&!lore_bufanda&lore_castro'],
+  ['Memo',"Veinte años guardando una bufanda que no era mía. A veces creo que era mi forma de no cerrarle la puerta.",[
+    ["Búscalo, Memo. Devuélvesela tú.",{lore_bufanda:1,memo_writes:1,'+t_memo':2},'Memo',"Esta noche escribo la primera carta en veinte años."],
+    ["Quédatela. Te toca guardar su recuerdo.",{lore_bufanda:1,'+t_memo':2},'Memo',"Lo intentaré. Gracias, Brian."]],'inv_bufanda&!lore_bufanda'],
+  ['Memo',"Esa foto… éramos siete. Mira la cara tachada: Charlie. Fue mi mejor amigo, y lo traicioné en la final.",null,'inv_fotoeq&!lore_fotoeq'],
+  ['Memo',"Charlie Castro. Sí, el papá de Nacho. Por eso me duele verlo jugar: tiene la misma forma de apretar la mandíbula.",null,'inv_fotoeq&!lore_fotoeq&lore_castro'],
+  ['Memo',"Cada equipo que entreno es mi forma de pedir perdón. No lo digas en voz alta, ¿ya?",[
+    ["Ya lo dijiste tú. Y se escuchó bien.",{lore_fotoeq:1,'+t_memo':2},'Memo',"Eres un buen muchacho, Brian. Gracias."],
+    ["Algún día podrás decírselo en persona.",{lore_fotoeq:1,'+t_memo':2},'Memo',"Ojalá. Ojalá."]],'inv_fotoeq&!lore_fotoeq'],
   ['Memo',"Ese cuaderno tiene más sabiduría que muchos libros. Llévaselo a Corrales, y no se lo prestes a nadie más.",[["Se lo llevo.",{cad:4}]],'cad=3'],
   ['Memo',"¿Ves esos botones del piso frente al escenario? Son del himno del colegio: primero SOL, luego DO y al final MI. Píselos en ese orden y pasa algo bonito.",[["Anotado.",{clue_stage:1}]],'!clue_stage'],['Memo',"Aquí ensayamos el quiz de la radio. Yo pongo la guitarra… y la nostalgia. Cuidado con las canciones viejas: me las sé todas."]])},
  {n:'Sibaja',x:11.0,z:-28.4,show:'_s=2',face:0.4,dlg:sd('sib2',[
@@ -11711,14 +11904,58 @@ class StoryUI {
         applyBotAppearanceToSlot(players[0], { ...b, ...coach, name: 'BRIAN', secretSkill: null });
       }
       function hideOthers() { for (let i = 1; i < players.length; i++) players[i].mesh.visible = false; }
-      function clearCast() { CAST.forEach(m => scene.remove(m)); CAST = []; }
+      // ---- Televisor de las cinemáticas ----
+      let TVP = null;
+      function tvFace(g, cx, cy, r, who) {
+        const sk = { pizarro: '#e0a878', nacho: '#c68642', brian: '#d99b66', memo: '#e8b894' }[who] || '#d99b66';
+        g.fillStyle = '#0f172a'; g.beginPath(); g.ellipse(cx, cy + r * 1.7, r * 1.15, r * 0.8, 0, Math.PI, 0); g.fill();
+        g.fillStyle = who === 'pizarro' ? '#b91c1c' : who === 'nacho' ? '#1d4ed8' : who === 'memo' ? '#a16207' : '#16a34a'; g.beginPath(); g.ellipse(cx, cy + r * 1.95, r * 1.15, r * 0.7, 0, Math.PI, 0); g.fill();
+        g.fillStyle = sk; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+        g.fillStyle = who === 'memo' ? '#d4d4d8' : who === 'pizarro' ? '#111' : who === 'nacho' ? '#3f2a14' : '#1c1917'; g.beginPath(); g.ellipse(cx, cy - r * 0.55, r * 1.02, r * 0.62, 0, Math.PI, 0); g.fill();
+        if (who === 'pizarro') { g.fillStyle = '#000'; g.fillRect(cx - r * 0.85, cy - r * 0.2, r * 1.7, r * 0.34); g.fillStyle = '#facc15'; g.fillRect(cx - r * 0.5, cy + r * 1.2, r, r * 0.1); }
+        else { g.fillStyle = '#111'; g.beginPath(); g.arc(cx - r * 0.35, cy, r * 0.1, 0, 7); g.arc(cx + r * 0.35, cy, r * 0.1, 0, 7); g.fill(); }
+        if (who === 'nacho') { g.fillStyle = '#fff'; g.fillRect(cx - r, cy - r * 0.45, r * 2, r * 0.18); }
+        g.strokeStyle = '#111'; g.lineWidth = r * 0.07; g.beginPath(); g.arc(cx, cy + r * 0.35, r * 0.28, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+      }
+      function tvDraw(sc) {
+        const c = TVP.canvas, g = c.getContext('2d'), W = c.width, H = c.height;
+        const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, sc.k === 'alert' ? '#7f1d1d' : '#1e3a8a'); bg.addColorStop(1, sc.k === 'alert' ? '#450a0a' : '#0f172a'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(255,255,255,.05)'; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2);
+        g.fillStyle = sc.k === 'alert' ? '#facc15' : '#dc2626'; g.fillRect(0, 0, W, 70);
+        g.fillStyle = sc.k === 'alert' ? '#111' : '#fff'; g.font = '800 40px system-ui,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(sc.k === 'alert' ? '⚠ ÚLTIMA HORA' : 'NOTICIERO DEL PATIO', 28, 36);
+        g.textAlign = 'right'; g.fillText('● EN VIVO', W - 28, 36);
+        const fs = sc.f || []; fs.forEach((w, i) => { const cx = fs.length === 1 ? W * 0.5 : W * (0.3 + 0.4 * i), cy = 205; tvFace(g, cx, cy, 62, w); g.textAlign = 'center'; g.fillStyle = '#fde047'; g.font = '800 30px system-ui,sans-serif'; g.fillText(({ pizarro: 'PIZARRO', nacho: 'NACHO', brian: 'BRIAN', memo: 'MEMO' })[w] || '', cx, 345); });
+        if (sc.vs) { g.fillStyle = '#fff'; g.font = '900 64px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('VS', W / 2, 205); }
+        g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 380, W, 136);
+        const wrap = (t, x, y, mw, lh, font, col) => { g.font = font; g.fillStyle = col; g.textAlign = 'center'; let line = '', yy = y; t.split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > mw && line) { g.fillText(line, x, yy); line = w; yy += lh; } else line = tt; }); g.fillText(line, x, yy); };
+        wrap(sc.h || '', W / 2, 416, W - 80, 40, '800 38px system-ui,sans-serif', '#fff');
+        if (sc.s) wrap(sc.s, W / 2, 486, W - 100, 28, '600 24px system-ui,sans-serif', '#fde68a');
+        g.fillStyle = '#facc15'; g.fillRect(0, H - 40, W, 40); g.fillStyle = '#111'; g.font = '700 22px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText('CUADROS · LA LIGA DEL PATIO   ·   Pizarro visita el colegio   ·   Todo el patio habla de eso', 20, H - 20);
+        TVP.tex.needsUpdate = true;
+      }
+      function tvShow(tv) {
+        if (!TVP) {
+          const c = document.createElement('canvas'); c.width = 1024; c.height = 576; const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+          const g = new THREE.Group(), dk = new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.5 });
+          const body = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.8, 0.4), dk); body.position.y = 3.0; g.add(body);
+          const scr = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.49), new THREE.MeshBasicMaterial({ map: tex })); scr.position.set(0, 3.0, 0.21); g.add(scr);
+          const st = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 1.2), dk); st.position.y = 0.45; g.add(st);
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.3), dk); leg.position.y = 1.2; g.add(leg);
+          const glow = new THREE.PointLight(0x7dd3fc, 0.9, 16); glow.position.set(0, 3, 2.5); g.add(glow);
+          scene.add(g); TVP = { g, canvas: c, tex, scr };
+        }
+        TVP.g.position.set(tv.x, 0, tv.z); TVP.g.rotation.y = tv.ry || 0; TVP.g.visible = true; TVP.tv = tv; TVP.idx = -1; tvSet(0);
+      }
+      function tvSet(i) { if (!TVP || !TVP.tv || TVP.idx === i) return; TVP.idx = i; tvDraw(TVP.tv.screens[Math.min(i, TVP.tv.screens.length - 1)]); }
+      function tvHide() { if (TVP) TVP.g.visible = false; }
+      function clearCast() { CAST.forEach(m => scene.remove(m)); CAST = []; tvHide(); }
       function setCast(list) {
         clearCast(); setBrianSkin();
         players.forEach((p, i) => { if (i) { p.outOfMatch = true; p.mesh.visible = false; } });
         const me = players[0]; me.outOfMatch = false; me.mesh.visible = false;
-        (list || []).forEach(([n, x, z]) => {
-          if (n === 'Brian') { me.mesh.visible = true; me.mesh.position.set(x, 0, z); me.mesh.rotation.y = Math.atan2(-x, -z); CAST.push({ parent: null }); CAST.pop(); }
-          else CAST.push(spawnNpc(n, x, z));
+        (list || []).forEach(([n, x, z, fx, fz]) => {
+          if (n === 'Brian') { me.mesh.visible = true; me.mesh.position.set(x, 0, z); me.mesh.rotation.y = fx !== undefined ? Math.atan2(fx - x, fz - z) : Math.atan2(-x, -z); CAST.push({ parent: null }); CAST.pop(); }
+          else { const m = spawnNpc(n, x, z); if (fx !== undefined) m.rotation.y = Math.atan2(fx - x, fz - z); CAST.push(m); }
         });
         if (!(list || []).length) { players.forEach(p => { p.outOfMatch = false; }); }
         CAST.staged = !!(list || []).length;
@@ -11730,7 +11967,7 @@ class StoryUI {
         const e = u * u * (3 - 2 * u);
         camera.position.set(sh.f.x + (sh.to.x - sh.f.x) * e, sh.f.y + (sh.to.y - sh.f.y) * e, sh.f.z + (sh.to.z - sh.f.z) * e);
         camera.lookAt(sh.l.x, sh.l.y, sh.l.z);
-        if (s._shot !== idx) { s._shot = idx; const el = document.getElementById('cine-subtitle'); if (el) el.textContent = sh.t; }
+        if (s._shot !== idx) { s._shot = idx; const el = document.getElementById('cine-subtitle'); if (el) el.textContent = sh.t; if (s.tv) tvSet(sh.v || 0); }
       }
       const EXJOY = { x: 0, y: 0, tid: null };
       const mobTxt = t => isTouchUIVisible() ? String(t).replace(/\s*\(WASD\)/g, ' (joystick)').replace(/\[E\]/g, '(botón 💬)').replace(/WASD/g, 'el joystick') : t;
@@ -11762,7 +11999,7 @@ class StoryUI {
       function exUI(html) { let h = document.getElementById('ex-hud'); if (!h) { h = document.createElement('div'); h.id = 'ex-hud'; h.addEventListener('click', () => { if (EX) { EX.hudOpen = !EX.hudOpen; refreshExHud(); } }); h.style.cssText = 'position:fixed;top:54px;left:10px;z-index:40;background:rgba(245,242,235,.86);border:2px solid #18181b;box-shadow:2px 2px 0 #18181b;padding:3px 9px;font:700 12px Inter,sans-serif;text-align:left;max-width:min(64vw,400px);cursor:pointer;line-height:1.3'; document.body.appendChild(h); } h.innerHTML = html; }
       function exPrompt(txt) { let p = document.getElementById('ex-prompt'); if (!p) { p = document.createElement('button'); p.id = 'ex-prompt'; p.style.cssText = 'position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:40;background:#eab308;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;padding:8px 18px;font:800 15px Inter,sans-serif;cursor:pointer'; p.onclick = interactExplore; document.body.appendChild(p); } p.classList.toggle('ex-touch', isTouchUIVisible()); p.style.display = txt ? 'block' : 'none'; if (txt) p.textContent = txt; }
       // ---- COLEGIO (primer piso) dentro del modo explorar ----
-      const SCH_NAMES = { llaveaz: 'la llave de la azotea', notabano: 'una nota vieja', pagina: 'una página', gafas: 'las gafas', silbato: 'el silbato', planta: 'la maceta', llave: 'la llave', botiq: 'el botiquín', calc: 'la calculadora', part: 'la partitura', mango: 'un mango', nota: 'una nota', star: 'algo que brilla' };
+      const SCH_NAMES = { ricardo: 'un sobre', libreta: 'una libreta', cuerda: 'una cuerda', cintacorta: 'un trozo de cinta', carnet: 'un carnet viejo', carta: 'una carta', llavevit: 'una llavecita', cable: 'un cable', grabadora: 'una grabadora', llaveaz: 'la llave de la azotea', notabano: 'una nota vieja', pagina: 'una página', gafas: 'las gafas', silbato: 'el silbato', planta: 'la maceta', llave: 'la llave', botiq: 'el botiquín', calc: 'la calculadora', part: 'la partitura', mango: 'un mango', nota: 'una nota', star: 'algo que brilla' };
       const SCH_SIGNS_DL = {}; SCH_SIGNS.forEach(s => { SCH_SIGNS_DL[s.id] = DL('sch_sg_' + s.id, s.lines.map(l => typeof l === 'string' ? ['Narrador', l] : l)); });
       const NEWTON_DL = DL('sch_newton_q', [
         ['Newton', "Ah, Brian. Estoy buscando mi calculadora. La dejé en algún aula de tu colegio. Sin ella… tengo que contar con los dedos.", null, 'sq_calc=1'],
@@ -11801,7 +12038,7 @@ class StoryUI {
       function mgRun(id, cb) { MG.run(id, {}, (res) => { res = res || {}; let r = {}; try { r = mgReward(id, res); } catch (e) { console.error(e); } try { cb(res, r); } catch (e) { console.error(e); } }); }
       function startMini(id) {
         if (!EX) return; EX.paused = true; EX.busy = true; storyEngine.state = 'DIALOGUE'; storyUI.hideAllOverlays();
-        ['ex-hud', 'ex-prompt', 'ex-joy', 'ex-album', 'ex-hintbtn', 'ex-hintbar'].forEach(i => { const el = document.getElementById(i); if (el) el.remove(); });
+        ['ex-hud', 'ex-prompt', 'ex-joy', 'ex-album', 'ex-inv', 'ex-hintbtn', 'ex-hintbar', 'inv-ov'].forEach(i => { const el = document.getElementById(i); if (el) el.remove(); });
         mgRun(id, (res, r) => {
           if (!EX) return; EX.paused = false; EX.busy = false; storyEngine.state = 'EXPLORE'; setScreenState('STORY'); storyUI.hideAllOverlays(); storyUI.setChapterBadge(EX.chapter, 'Explora');
           if (id === 'quiz' && res.rank <= 2 && r.first) { EX.flags.t_sebastian = Number(schFlags().t_sebastian || 0) + 1; EX.flags.s2_favors = Number(schFlags().s2_favors || 0) + 1; }
@@ -11879,6 +12116,66 @@ class StoryUI {
         try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); } catch (e) {}
       };
       function albumSummary() { try { const a = albLoad(); return albPct(a) + '% coleccionado'; } catch (e) { return 'Cartas, fotos y decisiones'; } }
+
+      // ---------- MOCHILA / INVENTARIO ----------
+      // c: condición (sobre flags) para que el objeto esté en la mochila · g: o = objeto útil, l = historia · done: condición de "ya entregado/usado"
+      const INV = [
+        { id: 'llave', s: 1, g: 'o', c: 'sq_llave>=2', ico: '🔑', n: 'Llave de los casilleros', d: 'La que perdió Chepe. Rodó detrás de los sofás del pasillo.', done: 'sq_llave=3' },
+        { id: 'botiq', s: 1, g: 'o', c: 'sq_botiquin>=2', ico: '🩹', n: 'Botiquín de Camila', d: 'Vendas, hielo y un chocolate escondido.', done: 'sq_botiquin=3' },
+        { id: 'calc', s: 1, g: 'o', c: 'sq_calc>=2', ico: '🧮', n: 'Calculadora de Newton', d: 'Tiene una pegatina: «Si la pierdes, recalculo tu destino».', done: 'sq_calc=3' },
+        { id: 'part', s: 1, g: 'o', c: 'sq_partitura>=2', ico: '🎼', n: 'Partitura de Mauro', d: 'Notas escritas a mano. Se nota que la quiere mucho.', done: 'sq_partitura=3' },
+        { id: 'mangos', s: 1, g: 'o', c: 'mango_n>=1', ico: '🥭', n: 'Mangos', d: f => 'Mangos del patio para Papu (' + Math.min(3, Number(f.mango_n || 0)) + '/3).', done: 'sq_mangos=3' },
+        { id: 'trkey', s: 1, g: 'o', c: 'tr_key', ico: '🗝️', n: 'Llave del conserje', d: 'Abre la puerta cerrada del baño de niñas.', done: 'pz_bano' },
+        { id: 'foto', s: 1, g: 'l', c: 'inv_foto', ico: '🖼️', n: 'Foto del torneo', d: 'Un muchacho levantando la pelota con las dos manos. Detrás, con tinta: «M. — Campeón del Patio».', done: 'm1_done' },
+        { id: 'carnet', s: 1, g: 'l', c: 'inv_carnet', ico: '🪪', n: 'Carnet escolar viejo', d: 'Carnet de un estudiante hace veinte años. La foto está desteñida, pero la sonrisa es de alguien que conoces. Tal vez Memo quiera recuperarlo.', done: 'lore_carnet' },
+        { id: 'carta', s: 1, g: 'l', c: 'inv_carta', ico: '✉️', n: 'Carta de renuncia', d: 'Una carta con el nombre del profesor Valerio. Está firmada… pero sin entregar. Alguien debería hablar con él.', done: 'lore_carta' },
+        { id: 'marcador', s: 1, g: 'o', c: 'inv_marcador', ico: '🖊️', n: 'Marcador de Valerio', d: 'Marcador de pizarra casi nuevo. Valerio dice que «todo mensaje borroso merece una segunda oportunidad».', done: 'pz_pizarra2' },
+        { id: 'llavevit', s: 1, g: 'o', c: 'inv_llavevit', ico: '🗝️', n: 'Llave de la vitrina', d: 'Una llavecita dorada. Abre la vitrina de trofeos de la Dirección.', done: 'pz_vitrina' },
+        { id: 'balon', s: 1, g: 'l', c: 'inv_balon', ico: '🏐', n: 'Balón firmado', d: 'El balón del torneo de hace veinte años, firmado por todos los finalistas. Nacho querría verlo.', done: 'lore_balon' },
+        { id: 'cinta', s: 1, g: 'l', c: 'inv_cinta', ico: '🎗️', n: 'Cinta de capitán', d: 'Una cinta roja gastada. Dentro, bordado a mano: «Para Memo, de la fila de atrás».', done: 'lore_cinta' },
+        { id: 'libreta', s: 1, g: 'l', c: 'inv_libreta', ico: '📓', n: 'Libreta de Jax', d: 'Dibujos de la cancha, notas de quién tiene miedo y una frase subrayada: «Ya me debes uno». Jax querrá recuperarla.', done: 'lore_libreta' },
+        { id: 'mangoro', s: 1, g: 'l', c: 'inv_mangoro', ico: '🥭', n: 'Mango dorado', d: 'Un mango pintado de oro, escondido detrás del mural. Papu jura que no sabe de quién es.', done: 'lore_mangoro' },
+        { id: 'cuerda', s: 1, g: 'o', c: 'inv_cuerda', ico: '🎸', n: 'Cuerda de guitarra', d: 'Nueva, sin estrenar. La guitarra de Memo lleva años con una cuerda rota.', done: 'pz_guitarra' },
+        { id: 'letra', s: 1, g: 'l', c: 'inv_letra', ico: '🎵', n: 'Hoja con una canción', d: 'Una canción sin terminar, con la letra de Memo. Le falta el final.', done: 'lore_letra' },
+        { id: 'cintacorta', s: 2, g: 'o', c: 'inv_cintacorta', ico: '🎞️', n: 'Cinta cortada', d: 'Un trozo de la cinta del entrenador. El corte es limpio, de tijera curva.', done: 'pz_huella' },
+        { id: 'bufanda', s: 2, g: 'l', c: 'inv_bufanda', ico: '🧣', n: 'Bufanda con una «C»', d: 'Tejida a mano, con la inicial C bordada. Huele a casilleros viejos.', done: 'lore_bufanda' },
+        { id: 'medalla', s: 1, g: 'l', c: 'inv_medalla', ico: '🥇', n: 'Medalla del partido 16', d: 'Una medalla pequeña, de cartón y cinta dorada. En el reverso, a lápiz: «Volví».', done: 'lore_medalla' },
+        { id: 'banderin', s: 1, g: 'l', c: 'inv_banderin', ico: '🚩', n: 'Banderín de la esquina', d: 'Un banderín que cuelga junto a la silla de Memo. Dice: «Aquí se sienta uno de los nuestros».', done: 'lore_banderin' },
+        { id: 'ricardo', s: 2, g: 'l', c: 'inv_ricardo', ico: '✉️', n: 'Carta para Memo', d: 'Un sobre con letra apretada. Llegó al colegio dirigido a Memo. No tiene remitente, pero tiene una «C» en la solapa.', done: 'lore_ricardo' },
+        { id: 'gafas', s: 2, g: 'o', c: 'sq_gafas>=2', ico: '🥽', n: 'Gafas de Newton', d: 'Newton jura que sin ellas no distingue un cuadro de un rectángulo.', done: 'sq_gafas=3' },
+        { id: 'silbato', s: 2, g: 'o', c: 'sq_silbato>=2', ico: '📯', n: 'Silbato de Sibaja', d: 'Suena demasiado fuerte para ser un silbato normal.', done: 'sq_silbato=3' },
+        { id: 'paginas', s: 2, g: 'o', c: 'pag_n>=1', ico: '📄', n: 'Páginas del diario', d: f => 'Páginas sueltas del diario de Miss Olga (' + Math.min(3, Number(f.pag_n || 0)) + '/3).', done: 'sq_paginas=3' },
+        { id: 'cuaderno', s: 2, g: 'o', c: 'cad>=1', ico: '📓', n: 'Cuaderno de Corrales', d: 'Pasa de mano en mano. Corrales lo anotó todo con tinta roja.', done: 'cad>=5' },
+        { id: 'llaveaz', s: 2, g: 'o', c: 'got_llaveaz', ico: '🗝️', n: 'Llave de la azotea', d: 'Estaba en el gabinete del laboratorio.', done: 'pz_azotea' },
+        { id: 'cable', s: 2, g: 'o', c: 'inv_cable', ico: '🔌', n: 'Cable de audio', d: 'Un cable largo con la etiqueta «Escenario». Alguien lo dejó en el laboratorio.', done: 'pz_amplif' },
+        { id: 'fotoeq', s: 2, g: 'l', c: 'inv_fotoeq', ico: '📸', n: 'Foto del equipo de Memo', d: 'Memo y su equipo, hace veinte años, abrazados frente al patio. Hay una cara tachada con marcador.', done: 'lore_fotoeq' },
+        { id: 'grabadora', s: 2, g: 'l', c: 'inv_grabadora', ico: '🎙️', n: 'Grabadora de Sebastián', d: 'Todavía graba. Tiene una nota: «No borrar. Sebastián».', done: 'lore_grabadora' }
+      ];
+      const invHeld = (f) => INV.filter(i => i.s === f._s && exCond(i.c, f));
+      function invScan(silent) {
+        if (!EX) return; const f = schFlags(); EX._invH = EX._invH || {}; let seen = {}; try { seen = JSON.parse(localStorage.getItem('cuadros3d_invseen') || '{}'); } catch (e) {}
+        invHeld(f).forEach(i => { if (EX._invH[i.id]) return; EX._invH[i.id] = 1; if (i.c.indexOf('inv_') === 0 && !silent) { sfx.init(); try { sfx.playSecretKick && sfx.playSecretKick(); } catch (e) {} showEventToast('🎒 OBJETO NUEVO', i.n, 'Míralo en tu mochila', '#7c3aed', '#fde68a'); } });
+        if (!silent) invHeld(f).forEach(i => { if (i.g === 'l' && i.c.indexOf('inv_') === 0 && exCond(i.done, f) && !EX.flags['rw_' + i.id] && !f['rw_' + i.id]) { EX.flags['rw_' + i.id] = 1; try { if (window.ecoAdd) window.ecoAdd(40); progAddXP(25); } catch (e) {} setTimeout(() => showEventToast('📜 RECUERDO', i.n, '+40 monedas · +25 XP', '#7c3aed', '#fde68a'), 1800); } });
+        const nw = invHeld(f).filter(i => !seen[i.id]).length, b = document.getElementById('ex-inv'); if (b) b.dataset.n = nw ? String(nw) : '';
+        const dot = document.getElementById('ex-inv-dot'); if (dot) dot.style.display = nw ? 'flex' : 'none', dot.textContent = nw || '';
+      }
+      function invBtn() {
+        if (document.getElementById('ex-inv') || !EX) return; const b = document.createElement('button'); b.id = 'ex-inv'; b.innerHTML = '🎒<span id="ex-inv-dot" style="display:none;position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:#dc2626;color:#fff;font:800 11px Inter;align-items:center;justify-content:center;border:2px solid #18181b"></span>';
+        b.style.cssText = 'position:fixed;top:148px;right:10px;z-index:41;width:42px;height:42px;background:#0ea5e9;color:#fff;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;font-size:20px;cursor:pointer';
+        b.onclick = (e) => { e.stopPropagation(); invOpen(); }; document.body.appendChild(b); invScan(true);
+      }
+      function invOpen() {
+        const old = document.getElementById('inv-ov'); if (old) old.remove(); const f = schFlags(), held = invHeld(f);
+        let seen = {}; try { seen = JSON.parse(localStorage.getItem('cuadros3d_invseen') || '{}'); } catch (e) {} const fresh = {}; held.forEach(i => { fresh[i.id] = !seen[i.id]; seen[i.id] = 1; }); try { localStorage.setItem('cuadros3d_invseen', JSON.stringify(seen)); } catch (e) {} invScan(true);
+        const o = document.createElement('div'); o.id = 'inv-ov'; o.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(10,10,20,.84);display:flex;align-items:center;justify-content:center;padding:8px;font-family:Inter,sans-serif';
+        const esc = t => String(t).replace(/</g, '&lt;');
+        const grid = (g) => { const L = held.filter(i => i.g === g); if (!L.length) return '<div style="font:600 12px Inter;color:#71717a;padding:6px 2px">' + (g === 'o' ? 'Aún no tienes objetos. Explora el colegio y habla con todos.' : 'Todavía no has encontrado recuerdos.') + '</div>'; return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px">' + L.map(i => '<button data-i="' + i.id + '" style="position:relative;background:#fff;border:3px solid #18181b;padding:8px 4px;text-align:center;cursor:pointer;font:700 11px Inter;line-height:1.2"><div style="font-size:30px">' + i.ico + '</div>' + esc(i.n) + (exCond(i.done, f) ? '<div style="position:absolute;top:2px;right:4px;color:#16a34a;font-size:14px">✓</div>' : '') + (fresh[i.id] ? '<div style="position:absolute;top:2px;left:3px;background:#dc2626;color:#fff;font:800 8px Inter;padding:1px 4px">NUEVO</div>' : '') + '</button>').join('') + '</div>'; };
+        o.innerHTML = '<div style="background:#f5f2eb;border:4px solid #18181b;box-shadow:6px 6px 0 #18181b;width:min(96vw,560px);max-height:92vh;overflow:auto;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font:900 22px Inter">🎒 MOCHILA</b><button id="inv-x" style="font:800 14px Inter;border:3px solid #18181b;background:#18181b;color:#fff;padding:2px 12px;cursor:pointer">✕</button></div>'
+          + '<div style="font:800 11px monospace;letter-spacing:2px;color:#0369a1;margin:10px 0 4px">OBJETOS</div>' + grid('o') + '<div style="font:800 11px monospace;letter-spacing:2px;color:#7c3aed;margin:12px 0 4px">HISTORIA</div>' + grid('l')
+          + '<div id="inv-d" style="margin-top:10px;background:#18181b;color:#f5f2eb;padding:8px 10px;font:600 12px Inter;min-height:44px">Toca un objeto para ver su descripción.</div></div>';
+        document.body.appendChild(o); o.onclick = e => { if (e.target === o || e.target.id === 'inv-x') { o.remove(); return; } const b = e.target.closest('[data-i]'); if (!b) return; const it = INV.find(x => x.id === b.dataset.i), d = o.querySelector('#inv-d'); d.innerHTML = '<b>' + it.ico + ' ' + esc(it.n) + '</b><br>' + esc(typeof it.d === 'function' ? it.d(f) : it.d) + (exCond(it.done, f) ? '<br><span style="color:#86efac">✓ Ya lo entregaste o usaste.</span>' : ''); };
+      }
+
       function albumBtn() {
         if (document.getElementById('ex-album') || !EX) return; const b = document.createElement('button'); b.id = 'ex-album'; b.textContent = '📖';
         b.style.cssText = 'position:fixed;top:52px;right:10px;z-index:41;width:42px;height:42px;background:#7c3aed;color:#fff;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;font-size:20px;cursor:pointer';
@@ -11938,7 +12235,7 @@ class StoryUI {
         const iv = setInterval(() => { left--; tt.textContent = Math.max(0, left); if (left <= 0) { clearInterval(iv); o.remove(); const c = Math.min(15, Math.round(n / 3)); try { window.ecoAdd && c && window.ecoAdd(c); progAddXP(Math.min(15, n)); } catch (x) {} if (EX) { EX.paused = false; EX.busy = false; storyEngine.state = 'EXPLORE'; } showEventToast('⚽ JUEGUITOS', n + ' toques', '+' + c + ' monedas', '#15803d', '#fde68a'); } }, 1000);
       }
       function exTick(dt) {
-        if (storyEngine.state !== 'EXPLORE' || EX.busy) return; pzAutoHint(); exBeacons();
+        if (storyEngine.state !== 'EXPLORE' || EX.busy) return; pzAutoHint(); exBeacons(); EX._it = (EX._it || 0) + dt; if (EX._it > 0.4) { EX._it = 0; invScan(false); }
         if (EX.zone === 'school') { schSky(); albumPlaceCheck(); } else { evtTick(dt); if (!EX._pa) { EX._pa = 1; albumPlace('patio'); } if (Math.hypot(SCH_DOOR.x + 1.6 - EX.x, SCH_DOOR.z - EX.z) < 3) albumPlace('entrada'); }
       }
 
@@ -11946,12 +12243,24 @@ class StoryUI {
       const pzFl = (k) => { const e = EX && EX.flags || {}, g = storyEngine.flags || {}; return e[k] != null ? e[k] : g[k]; };
       const pzDone = (id) => !!pzFl('pz_' + id);
       const PZ = {
-        locker: { t: 'Casillero dorado', av: f => f._s === 1, rw: { c: 60, xp: 40 }, kind: 'code', code: '214', clues: ['clue_l1', 'clue_l2', 'clue_l3'], fl: 1, x: 3.6, z: -12.2,
-          hint: f => { const n = ['clue_l1', 'clue_l2', 'clue_l3'].filter(k => f[k]).length; return n < 3 ? 'Hay un casillero dorado en el pasillo de casilleros. Busca sus 3 dígitos: en la pizarra del Aula 1, en el menú del comedor y en la vitrina de trofeos de la Dirección (te faltan ' + (3 - n) + ').' : 'Tienes los 3 dígitos (2-1-4). Escríbelos en el casillero dorado del pasillo de casilleros.'; } },
+        locker: { t: 'Casillero dorado', av: f => f._s === 1, rw: { c: 60, xp: 40, set: { inv_foto: 1 } }, kind: 'code', code: '214', clues: ['clue_l1', 'clue_l2', 'clue_l3'], fl: 1, x: 3.6, z: -12.2,
+          hint0: f => 'Memo escondió el código en tres sitios del colegio: donde se aprende, donde se come y donde se presume. Mira bien lo que dicen los letreros.',
+          hint: f => { const n = ['clue_l1', 'clue_l2', 'clue_l3'].filter(k => f[k]).length; return n < 3 ? 'Hay un casillero dorado en el pasillo de casilleros. Resuelve las 3 cuentas: pizarra del Aula 1 (8 − 6), menú del comedor (bebidas) y vitrina de trofeos (esquinas de un cuadro). Te faltan ' + (3 - n) + ' pista(s).' : 'Tienes los 3 dígitos (2-1-4). Escríbelos en el casillero dorado del pasillo de casilleros.'; } },
         trueque: { t: 'Cadena de trueques', av: f => f._s === 1 && f._c >= 3, rw: { c: 50, xp: 30 }, when: 'tr_key',
           hint: f => { const n = Number(f.tru || 0); if (f.tr_key) return null; return ['Mauro (sala de expresión) necesita un favor extra. Termina primero su misión de la partitura y vuelve a hablar con él.', 'Mauro perdió su púa. Pregúntale a Karime (aula 2).', 'Karime se la cambió a Papu. Ve con Papu (casilleros).', 'Papu quiere que se lo digas a Karime. Vuelve con Karime.', 'Karime ya tiene la púa. Llévasela a Mauro.'][Math.min(n, 4)]; } },
         bano: { t: 'Baño de niñas', av: f => f._s === 1 && f._c >= 3, rw: { c: 40, xp: 25 }, kind: 'gate',
           hint: f => f.tr_key ? 'Tienes la llave del conserje: abre la puerta cerrada del baño de niñas (pasillo, puerta de la derecha).' : null },
+        fila: { t: 'La fila del comedor', av: f => f._s === 1 && f._c >= 2, rw: { c: 50, xp: 30 }, kind: 'plates', fl: 1, order: [3, 0, 1, 2],
+          pts: [{ x: 6.6, z: -25, col: 0xf59e0b, n: 'PAPU' }, { x: 8.8, z: -25, col: 0xec4899, n: 'CAMILA' }, { x: 11.0, z: -25, col: 0x8b5cf6, n: 'KARIME' }, { x: 13.2, z: -25, col: 0x16a34a, n: 'ERNESTO' }],
+          hint0: f => 'Hay placas con nombres en el piso del pasillo del fondo, a la derecha del escenario. Ya escuchaste, de boca de quienes las pisan cada día, cómo hacen la fila. Recuérdalo.',
+          hint: f => { const n = ['clue_f1', 'clue_f2', 'clue_f3'].filter(k => f[k]).length; return n < 3 ? 'Ernesto, Papu y Karime (patio, capítulo 2) cuentan dónde se paran en la fila del comedor. Te faltan ' + (3 - n) + ' pista(s): vuelve a hablar con ellos antes del sparring.' : 'Primero Ernesto, después Papu, luego Camila y al final Karime.'; } },
+        bandera: { t: 'Acto cívico', av: f => f._s === 1 && f._c >= 3, rw: { c: 60, xp: 35 }, kind: 'plates', fl: 1, order: [0, 1, 2],
+          pts: [{ x: 10.2, z: -16, col: 0x1d4ed8, n: 'AZUL' }, { x: 12.4, z: -16, col: 0xf8fafc, n: 'BLANCO' }, { x: 14.6, z: -16, col: 0xdc2626, n: 'ROJO' }],
+          hint0: f => 'En el pasillo central, a la derecha, hay tres placas de colores y un cartel que habla de una bandera. ¿Cuál? ¿Cómo se ve, de un lado al centro?',
+          hint: f => 'La bandera de Costa Rica: azul, blanco y rojo en el centro. De afuera hacia adentro: azul, blanco, rojo.' },
+        bodega: { t: 'Bodega del gimnasio', av: f => f._s === 1 && f._c >= 3, rw: { c: 80, xp: 50 }, kind: 'code', code: '1408', clues: ['clue_b1', 'clue_b2', 'clue_b2', 'clue_b2'], noreveal: 1, fl: 1, x: -12.5, z: -24.4,
+          hint0: f => 'Hay una bodega cerrada con candado de 4 dígitos en el ala oeste, entre las aulas del fondo. Alguien sabe qué número usan; el resto está pegado en la pared de algún lado.',
+          hint: f => !f.clue_b1 ? 'Habla con Mauro (patio, capítulo 3): él sabe cómo se arma el código de la bodega.' : (!f.clue_b2 ? 'Mauro dijo que el código es la fecha del torneo (día y mes). Busca un afiche del torneo en el colegio, en el pasillo, cerca de la máquina expendedora.' : 'Fecha del torneo: 14 de agosto. Código: día y mes: 1408.') },
         cajas: { t: 'Cajas de la canchita', av: f => f._s === 2 || (f._s === 1 && f._c >= 2), rw: { c: 70, xp: 40 }, kind: 'boxes',
           hint: f => 'En la canchita hay 3 cajas: empújalas (camina contra ellas) hasta los 3 cuadros marcados en el piso, cerca de un arco. Si te atascas, usa el letrero «Reiniciar cajas».' },
         labsw: { t: 'Botones del laboratorio', av: f => f._s === 2, rw: { c: 30, xp: 25 }, kind: 'plates', fl: 2, order: [2, 0, 1],
@@ -11959,8 +12268,44 @@ class StoryUI {
           hint: f => f.clue_lab ? 'Pisa los 3 botones de colores del laboratorio en orden: azul, rojo y verde. Si te equivocas, se reinician.' : 'Hay botones de colores en el piso del laboratorio, pero no sabes el orden. Lee la pizarra del laboratorio (segundo piso).' },
         azotea: { t: 'Puerta de la azotea', av: f => f._s === 2, rw: { c: 30, xp: 20 }, kind: 'gate',
           hint: f => f.got_llaveaz ? 'Con la llave en mano, abre la puerta de la azotea (fondo del pasillo del segundo piso).' : (f.pz_labsw ? 'El gabinete del laboratorio se abrió: recoge la llave de la azotea (cerca del esqueleto).' : 'La azotea está cerrada con candado. La llave se esconde en el laboratorio del segundo piso.') },
-        safe: { t: 'Caja fuerte de Miss Olga', av: f => f._s === 2, rw: { c: 120, xp: 70, set: { '+t_memo': 1 } }, kind: 'code', code: '7392', clues: ['clue_s1', 'clue_s2', 'clue_s3', 'clue_s4'], fl: 2, x: -15.0, z: -6.6,
+        safe: { t: 'Caja fuerte de Miss Olga', av: f => f._s === 2, rw: { c: 120, xp: 70, set: { '+t_memo': 1, inv_fotoeq: 1 } }, kind: 'code', code: '7392', clues: ['clue_s1', 'clue_s2', 'clue_s3', 'clue_s4'], fl: 2, x: -15.0, z: -6.6,
           hint: f => { const m = ['clue_s1', 'clue_s2', 'clue_s3', 'clue_s4'].filter(k => !f[k]).length; if (!m) return 'Tienes los 4 dígitos (7-3-9-2). Escríbelos en la caja fuerte de la biblioteca.'; const w = []; if (!f.clue_s1) w.push('mostrador de la biblioteca'); if (!f.clue_s2) w.push('pizarra del laboratorio'); if (!f.clue_s3) w.push('telescopio de la azotea'); if (!f.clue_s4) w.push('Corrales (cadena de favores)'); return 'La caja fuerte de la biblioteca necesita 4 dígitos. Te falta buscar en: ' + w.join(', ') + '.'; } },
+        pizarra2: { t: 'Pizarra del aula del fondo', av: f => f._s === 1 && f._c >= 2, rw: { c: 30, xp: 20 }, kind: 'use', fl: 1, x: -6.2, z: -27.6, need: 'inv_marcador', lbl: '🖊️ PIZARRA BORROSA',
+          nomsg: 'Hay un mensaje borroso en la pizarra, pero necesitas algo con qué reescribirlo.', okmsg: 'Reescribes el mensaje: «La vitrina de la Dirección guarda lo que todos olvidaron. Su llave duerme cerca.»',
+          hint0: f => 'Valerio habló de una pizarra borrosa en el aula del fondo. Necesitarás su marcador.', hint: f => f.inv_marcador ? 'Usa el marcador de Valerio en la pizarra borrosa del aula del fondo.' : 'Ayuda a Valerio con su carta (la carta está en la Dirección) y te dará un marcador.' },
+        vitrina: { t: 'Vitrina de la Dirección', av: f => f._s === 1 && f._c >= 2 && f.pz_pizarra2, rw: { c: 40, xp: 25, set: { inv_balon: 1 } }, kind: 'use', fl: 1, x: -7.4, z: 12.8, need: 'inv_llavevit', lbl: '🏆 VITRINA CERRADA',
+          nomsg: 'La vitrina está cerrada con llave.', okmsg: 'La vitrina se abre. Dentro, un balón firmado por los finalistas de hace veinte años 🏐',
+          hint0: f => 'La pizarra reescrita dice que la llave de la vitrina está cerca de ella.', hint: f => f.inv_llavevit ? 'Usa la llavecita en la vitrina de trofeos de la Dirección.' : 'Busca una llavecita dorada por la Dirección.' },
+        simbolos: { t: 'Caja de símbolos', av: f => f._s === 1 && f._c >= 4, rw: { c: 70, xp: 40, set: { inv_cinta: 1 } }, kind: 'code', code: '1032', pad: ['☀️', '🌙', '⭐', '🔔', '🎵', '🍃'], clues: ['clue_p1', 'clue_p1', 'clue_p2', 'clue_p2'], noreveal: 1, fl: 1, x: -6.0, z: -20.8, lbl: '🔣 CAJA DE SÍMBOLOS',
+          hint0: f => 'Dos versos escritos con tiza en las paredes del colegio cuentan el orden de los símbolos.', hint: f => { const n = ['clue_p1', 'clue_p2'].filter(k => f[k]).length; return n < 2 ? 'Faltan ' + (2 - n) + ' verso(s) con tiza en las paredes del pasillo y del comedor.' : 'Ya tienes los dos versos: luna, sol, campana, estrella (en ese orden).'; } },
+        amplif: { t: 'Amplificador del escenario', av: f => f._s === 2 && f._c >= 2, rw: { c: 60, xp: 35, set: { '+t_sebastian': 1 } }, kind: 'use', fl: 1, x: 13.2, z: -29.5, need: 'inv_cable', lbl: '🔌 AMPLIFICADOR',
+          nomsg: 'El amplificador no tiene cable. Alguien lo dejó en el laboratorio.', okmsg: 'Conectas el cable: el escenario suena como nunca 🎶',
+          hint0: f => 'El amplificador del escenario está desconectado. Falta un cable del segundo piso.', hint: f => f.inv_cable ? 'Usa el cable de audio en el amplificador (al lado del escenario).' : 'Busca un cable de audio en el laboratorio del segundo piso.' },
+        mural: { t: 'El mural de Papu', av: f => f._s === 1 && f._c >= 5, rw: { c: 50, xp: 30, set: { inv_mangoro: 1 } }, kind: 'plates', fl: 1, order: [2, 0, 1],
+          pts: [{ x: -3.4, z: -25, col: 0xf59e0b, n: 'DYLAN' }, { x: -1.2, z: -25, col: 0xec4899, n: 'KARIME' }, { x: 1.0, z: -25, col: 0x16a34a, n: 'MAURO' }],
+          hint0: f => 'Hay tres placas con nombres de tus entrenadores. El mural de Papu cuenta en qué orden te enseñaron.', hint: f => 'Lee el mural de Papu (pasillo del fondo, a la izquierda) y pisa las placas en el orden en que cada maestro te enseñó: aguante, reflejos y cabeza fría.' },
+        guitarra: { t: 'La guitarra de Memo', av: f => f._s === 1 && f._c >= 6, rw: { c: 50, xp: 30, set: { inv_letra: 1 } }, kind: 'use', fl: 1, x: 5.4, z: -30.8, need: 'inv_cuerda', lbl: '🎸 GUITARRA',
+          nomsg: 'La guitarra de Memo tiene una cuerda rota. Necesitas una de repuesto.', okmsg: 'Cambias la cuerda y la guitarra suena. Dentro de la caja, una hoja doblada con una canción 🎵',
+          hint0: f => 'Memo toca la guitarra… pero a la suya le falta algo.', hint: f => f.inv_cuerda ? 'Usa la cuerda en la guitarra de Memo (sala de expresión).' : 'Busca una cuerda de repuesto en las repisas del colegio, por el ala oeste.' },
+        huella: { t: 'Cuarto de materiales', av: f => f._s === 2 && f._c >= 4, rw: { c: 60, xp: 35, set: { '+clues': 1 } }, kind: 'use', fl: 1, x: -2.2, z: -16.2, need: 'inv_cintacorta', lbl: '🔎 MATERIALES',
+          nomsg: 'Hay tijeras en el cuarto de materiales, pero no tienes nada que comparar con ellas.', okmsg: 'Comparas el corte con las tijeras: el filo es de tijera curva, de las que usa quien dibuja jugadas. Una pista más 🔎',
+          hint0: f => 'Alguien cortó la cinta del entrenador. Compara el corte con las herramientas del cuarto de materiales.', hint: f => f.inv_cintacorta ? 'Usa el trozo de cinta en el cuarto de materiales (pasillo central).' : 'Busca el trozo de cinta cortada, en el ala oeste.' },
+        reproductor: { t: 'Reproductor de la radio', av: f => f._s === 2 && f._c >= 4, rw: { c: 60, xp: 35, set: { '+clues': 1 } }, kind: 'use', fl: 1, x: 3.4, z: -31.0, need: 'inv_grabadora', lbl: '🎙️ REPRODUCTOR',
+          nomsg: 'El reproductor de la radio está vacío. Si tuvieras una grabación…', okmsg: 'Entre la voz del hermano de Sebastián hay un archivo nuevo: pasos, una cremallera y alguien murmurando «que nadie se entere». Una pista más 🎙️',
+          hint0: f => 'La radio del colegio tiene un reproductor. Algo que grabe podría haber captado algo.', hint: f => f.inv_grabadora ? 'Pon la grabadora de Sebastián en el reproductor de la radio (sala de expresión).' : 'Sebastián perdió una grabadora vieja: búscala en la azotea, entre las macetas.' },
+        vestuario: { t: 'Casillero del equipo', av: f => f._s === 2 && f._c >= 5, rw: { c: 80, xp: 45, set: { inv_bufanda: 1 } }, kind: 'code', code: '1230', pad: ['❄️', '🌸', '☀️', '🍂', '🔥', '🌊'], clues: ['clue_e1', 'clue_e1', 'clue_e2', 'clue_e2'], noreveal: 1, fl: 1, x: -6.0, z: -20.8, lbl: '🔣 CASILLERO DEL EQUIPO',
+          hint0: f => 'Un mural desteñido, en dos mitades, cuenta el orden de los símbolos.', hint: f => { const n = ['clue_e1', 'clue_e2'].filter(k => f[k]).length; return n < 2 ? 'Faltan ' + (2 - n) + ' mitad(es) del mural de estaciones en las paredes del colegio.' : 'Tienes el mural completo: flor, sol, hoja, nieve (en ese orden).'; } },
+        baul: { t: 'Baúl de Memo', av: f => f._s === 1 && f._c >= 6, rw: { c: 70, xp: 40, set: { inv_medalla: 1 } }, kind: 'code', code: '1620', clues: ['lore_carnet', 'lore_carnet', 'lore_balon', 'lore_balon'], noreveal: 1, fl: 1, x: -2.2, z: -16.2, lbl: '🧰 BAÚL DE MEMO',
+          hint0: f => 'El baúl de Memo se abre con dos números que él nunca olvida. Si has escuchado sus historias, ya los sabes.', hint: f => 'Dos números de dos cifras: el partido que ganó tras perder quince seguidos, y los años que han pasado desde aquella final.' },
+        esquina: { t: 'La esquina de Memo', av: f => f._s === 1 && f._c >= 7, rw: { c: 80, xp: 45, set: { inv_banderin: 1 } }, kind: 'use', fl: 1, x: 3.4, z: -31.0, need: 'inv_cinta&inv_letra', lbl: '🚩 ESQUINA DE MEMO',
+          nomsg: 'Es la esquina donde Memo se sentará mañana. Le falta algo que lo acompañe… algo de su pasado.', okmsg: 'Dejas la cinta de capitán y la hoja con la canción junto a su silla. Mañana no estará solo 🚩',
+          hint0: f => 'Mañana Memo estará en tu esquina. Quizá merezca estar acompañado de dos cosas suyas que has encontrado.', hint: f => 'Lleva la cinta de capitán y la hoja con la canción a la esquina de Memo (sala de expresión).' },
+        alfombra: { t: 'La alfombra de Nikita', av: f => f._s === 2 && f._c >= 3, rw: { c: 60, xp: 35, set: { '+intel_estambul': 1 } }, kind: 'plates', fl: 1, order: [1, 2, 0],
+          pts: [{ x: -3.4, z: -25, col: 0xf59e0b, n: 'IZQUIERDA' }, { x: -1.2, z: -25, col: 0xec4899, n: 'DERECHA' }, { x: 1.0, z: -25, col: 0x06b6d4, n: 'ABAJO' }],
+          hint0: f => 'Hay tres placas con direcciones en el pasillo del fondo. Un dibujo en la pared muestra cómo se inclina la alfombra.', hint: f => 'Pisa las placas en el orden del dibujo: derecha, abajo, izquierda.' },
+        fotoeq2: { t: 'Placas del equipo', av: f => f._s === 2 && (f._c === 'final' || f._c === 99), rw: { c: 100, xp: 60, set: { '+t_all': 1 } }, kind: 'plates', fl: 1, order: [1, 3, 2, 0],
+          pts: [{ x: -3.4, z: -25, col: 0xf59e0b, n: 'AMANDA' }, { x: -1.2, z: -25, col: 0xec4899, n: 'SIBAJA' }, { x: 1.0, z: -25, col: 0x06b6d4, n: 'SEBASTIÁN' }, { x: 3.2, z: -25, col: 0x16a34a, n: 'CORRALES' }],
+          hint0: f => 'Cuatro placas con nombres del equipo. La foto enmarcada de la sala de expresión dice en qué orden llegaron.', hint: f => 'Pisa los nombres en el orden de llegada al equipo: Sibaja, Corrales, Sebastián y Amanda.' },
         escenario: { t: 'Himno del escenario', av: f => f._s === 2 && f._c >= 2, rw: { c: 80, xp: 45, set: { '+t_sebastian': 1 } }, kind: 'plates', fl: 1, order: [2, 0, 1],
           pts: [{ x: 6.2, z: -27.0, col: 0xf59e0b, n: 'DO' }, { x: 8.4, z: -27.0, col: 0xec4899, n: 'MI' }, { x: 10.6, z: -27.0, col: 0x06b6d4, n: 'SOL' }],
           hint: f => f.clue_stage ? 'Pisa los 3 botones del escenario en este orden: SOL, DO, MI.' : 'Hay botones musicales (DO, MI, SOL) frente al escenario. Pregúntale a Memo en la sala de expresión en qué orden van.' },
@@ -12003,10 +12348,11 @@ class StoryUI {
           const lb = schLabel('🔒 CERRADO', 2.2, 'rgba(127,29,29,.92)'); lb.position.set(cx, 2.3, cz); grp.add(lb); G.add(grp); g.mesh = grp;
         });
         Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.fl !== fl) return;
-          if (q.kind === 'code') { const grp = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.6), mat(id === 'safe' ? '#374151' : '#d4a017', { metalness: 0.5 })); body.position.set(q.x, 0.95, q.z); grp.add(body);
+          if (q.kind === 'code') { const grp = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.6), mat(id === 'safe' ? '#374151' : (id === 'bodega' ? '#166534' : '#d4a017'), { metalness: 0.5 })); body.position.set(q.x, 0.95, q.z); grp.add(body);
             const pad = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.06), mat('#111827')); pad.position.set(q.x, 1.15, q.z + 0.33); grp.add(pad);
             for (let i = 0; i < 6; i++) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.04), mat('#22c55e', { emissive: 0x166534 })); k.position.set(q.x - 0.15 + (i % 3) * 0.15, 1.05 + Math.floor(i / 3) * 0.14, q.z + 0.37); grp.add(k); }
-            const lb = schLabel(id === 'safe' ? '🔐 CAJA FUERTE' : '🔢 CASILLERO DORADO', 2.8, 'rgba(30,58,138,.92)'); lb.position.set(q.x, 2.5, q.z); grp.add(lb); G.add(grp); q.mesh = grp; cols.push({ x0: q.x - 0.5, x1: q.x + 0.5, z0: q.z - 0.35, z1: q.z + 0.35 }); }
+            const lb = schLabel(q.lbl || (id === 'safe' ? '🔐 CAJA FUERTE' : '🔢 CASILLERO DORADO'), 2.8, 'rgba(30,58,138,.92)'); lb.position.set(q.x, 2.5, q.z); grp.add(lb); G.add(grp); q.mesh = grp; cols.push({ x0: q.x - 0.5, x1: q.x + 0.5, z0: q.z - 0.35, z1: q.z + 0.35 }); }
+          if (q.kind === 'use') { const grp = new THREE.Group(); const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.5, 16), mat('#1e3a8a')); ped.position.set(q.x, 0.25, q.z); grp.add(ped); const rg = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 8, 24), new THREE.MeshBasicMaterial({ color: 0xfde047 })); rg.rotation.x = Math.PI / 2; rg.position.set(q.x, 0.55, q.z); grp.add(rg); const lb = schLabel(q.lbl || ('✋ ' + q.t.toUpperCase()), 3.0, 'rgba(30,58,138,.92)'); lb.position.set(q.x, 1.7, q.z); grp.add(lb); G.add(grp); q.mesh = grp; }
           if (q.kind === 'plates') { q.pmesh = q.pts.map((p, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 20), mat(p.col, { emissive: p.col, emissiveIntensity: 0.15 })); m.position.set(p.x, 0.05, p.z); G.add(m); const lb = schLabel(p.n, 1.0, 'rgba(24,24,27,.85)'); lb.position.set(p.x, 0.75, p.z); G.add(lb); m.userData.lb = lb; return m; }); }
         });
         if (fl === 1) {
@@ -12033,7 +12379,7 @@ class StoryUI {
       function pzUpdate() {
         const f = schFlags(), F = EX.fl || 1, t = performance.now() * 0.004;
         PZ_GATES.forEach(g => { if (g.mesh) g.mesh.visible = g.fl === F && !pzGateOpen(g); });
-        Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.mesh) q.mesh.visible = q.fl === F && pzAvail(id, f); if (q.pmesh) { const on = q.fl === F && pzAvail(id, f), done = pzDone(id);
+        Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.mesh) q.mesh.visible = q.fl === F && pzAvail(id, f) && !(q.kind === 'use' && pzDone(id)); if (q.pmesh) { const on = q.fl === F && pzAvail(id, f), done = pzDone(id);
           q.pmesh.forEach((m, i) => { m.visible = on; m.userData.lb.visible = on; const lit = done || ((EX.pzs && EX.pzs[id] && EX.pzs[id].seq.includes(i))); m.position.y = lit ? 0.02 : 0.05; m.material.emissiveIntensity = lit ? 0.9 : 0.15 + 0.1 * Math.sin(t + i); });
           if (on && !done) { EX.pzs = EX.pzs || {}; const st = EX.pzs[id] || (EX.pzs[id] = { seq: [], on: {} }); q.pts.forEach((p, i) => { const d = Math.hypot(p.x - EX.x, p.z - EX.z); if (d < 0.65 && !st.on[i]) { st.on[i] = 1; pzPress(id, i); } else if (d > 1.0) st.on[i] = 0; }); } } });
         const on = F === 1 && pzAvail('cajas', f); PZB.on = on; PZB.list.forEach(b => b.mesh.visible = on); (PZB.pads || []).forEach(m => m.visible = on); (PZB.sign || []).forEach(m => m.visible = on && !PZB.locked);
@@ -12050,17 +12396,23 @@ class StoryUI {
         if (!exCond(g.need, f) && !f[g.need]) { showEventToast('🔒 CERRADO', g.title, g.msg.slice(0, 80), '#374151', '#fde68a'); return; }
         pzSolve(g.id); showEventToast('🔓 ABIERTO', g.title, 'La llave encajó', '#15803d', '#fde68a');
       }
+      function pzUse(id) {
+        const q = PZ[id], f = schFlags();
+        if (!exCond(q.need, f)) { showEventToast('🔒 ' + q.t.toUpperCase(), q.nomsg || 'Te falta algo para usar esto', 'Busca en el colegio y habla con los demás', '#374151', '#fde68a'); EX._act = (EX._act || 0) + 0; return; }
+        sfx.init(); try { sfx.playSecretKick && sfx.playSecretKick(); } catch (e) {} showEventToast('✨ ' + q.t.toUpperCase(), q.okmsg || 'Lo lograste', '', '#15803d', '#fde68a'); pzSolve(id);
+      }
       function pzKeypad(id) {
         const q = PZ[id], f = schFlags(), n = q.code.length; let v = ''; storyEngine.state = 'DIALOGUE'; EX.busy = true;
         const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9400;background:rgba(10,10,20,.8);display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;padding:8px';
-        const clue = q.clues.map((k, i) => f[k] ? q.code[i] : '?').join(' · ');
+        const clue = q.noreveal ? (q.clues.filter((k, i) => q.clues.indexOf(k) === i && f[k]).length + '/' + new Set(q.clues).size) : q.clues.map((k, i) => f[k] ? q.code[i] : '?').join(' · ');
         o.innerHTML = '<div style="background:#f5f2eb;border:4px solid #18181b;box-shadow:6px 6px 0 #18181b;padding:14px;width:min(92vw,300px);text-align:center"><b style="font-size:16px">' + (id === 'safe' ? '🔐 ' : '🔢 ') + q.t + '</b><div style="font-size:11px;color:#52525b;margin:4px 0">Pistas encontradas: <b>' + clue + '</b></div><div id="pk-d" style="font:800 30px monospace;letter-spacing:8px;background:#111827;color:#4ade80;padding:6px;margin:6px 0;min-height:48px">' + '_'.repeat(n) + '</div><div id="pk-g" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div><button id="pk-x" style="margin-top:8px;font:800 12px Inter;border:3px solid #18181b;background:#fff;padding:4px 14px;cursor:pointer">Cerrar</button></div>';
         document.body.appendChild(o); const disp = o.querySelector('#pk-d'), grid = o.querySelector('#pk-g');
         const close = () => { o.remove(); if (EX) { EX.busy = false; storyEngine.state = 'EXPLORE'; } };
-        const upd = () => { disp.textContent = (v + '_'.repeat(n)).slice(0, n).split('').join(' '); };
+        const upd = () => { disp.textContent = q.pad ? (v.split('').map(c => q.pad[c]).join(' ') + ' ' + '_ '.repeat(Math.max(0, n - v.length))).trim() : (v + '_'.repeat(n)).slice(0, n).split('').join(' '); };
         const key = (lbl, fn, bg) => { const b = document.createElement('button'); b.textContent = lbl; b.style.cssText = 'font:800 20px Inter;padding:10px 0;border:3px solid #18181b;background:' + (bg || '#fff') + ';cursor:pointer;touch-action:manipulation'; b.onclick = fn; grid.appendChild(b); };
-        for (let i = 1; i <= 9; i++) key(String(i), () => { if (v.length < n) { v += i; upd(); } });
-        key('⌫', () => { v = v.slice(0, -1); upd(); }, '#fecaca'); key('0', () => { if (v.length < n) { v += '0'; upd(); } });
+        if (q.pad) { q.pad.forEach((lb, i) => key(lb, () => { if (v.length < n) { v += i; upd(); } })); key('⌫', () => { v = v.slice(0, -1); upd(); }, '#fecaca'); }
+        else { for (let i = 1; i <= 9; i++) key(String(i), () => { if (v.length < n) { v += i; upd(); } });
+        key('⌫', () => { v = v.slice(0, -1); upd(); }, '#fecaca'); key('0', () => { if (v.length < n) { v += '0'; upd(); } }); }
         key('OK', () => { if (v === q.code) { close(); pzSolve(id); } else { v = ''; upd(); disp.style.color = '#f87171'; setTimeout(() => { disp.style.color = '#4ade80'; }, 500); showEventToast('❌ CÓDIGO INCORRECTO', q.t, 'Revisa las pistas', '#991b1b', '#fde047'); } }, '#bbf7d0');
         o.querySelector('#pk-x').onclick = close; upd();
       }
@@ -12069,7 +12421,7 @@ class StoryUI {
         const f = schFlags(); let best = null;
         const ids = Object.keys(PZ).filter(id => pzAvail(id, f) && !pzDone(id));
         const mine = ids.filter(id => (id === 'cajas' && EX.zone === 'school' && EX.fl !== 2 && EX.z > 18) || (id !== 'cajas' && (PZ[id].fl || 0) === (EX.zone === 'school' ? (EX.fl || 1) : -1)));
-        for (const id of mine.concat(ids)) { let h = null; try { h = PZ[id].hint(f); } catch (e) {} if (h) { best = '🧩 ' + h; break; } }
+        EX._hs = EX._hs || {}; for (const id of mine.concat(ids)) { let h = null; try { const q0 = PZ[id]; if (q0.hint0 && !EX._hs[id]) { h = q0.hint0(f); EX._hs[id] = 1; } else h = q0.hint(f); } catch (e) {} if (h) { best = '🧩 ' + h; break; } }
         if (best && !(f.pz_n >= 1 && Math.random() < 0)) { /* prioridad a puzzles */ }
         if (!best) { for (const id of Object.keys(SQ)) { const q = SQ[id], s = f['sq_' + id]; if (q.s === f._s && (s === 1 || s === 2)) { best = '📌 ' + q.t + ': ' + q.steps[s]; break; } } }
         if (!best && EX.step) { const pend = EX.step.npcs.filter(n => n.req && !EX.talked[n.name]).map(n => n.name); best = pend.length ? '🎯 Falta hablar con: ' + pend.join(', ') + '.' : '🎯 ' + String(EX.step.objective).split(/[:.]/)[0] + '.'; }
@@ -12286,7 +12638,7 @@ class StoryUI {
         if (c.inc) { const n = Number(fl[c.inc] || 0) + 1; EX.flags[c.inc] = n; if (n >= c.need && c.then) Object.assign(EX.flags, c.then); }
         sfx.init(); try { sfx.playSecretFanfare && c.k === 'star' ? sfx.playSecretFanfare() : (sfx.playSecretKick && sfx.playSecretKick()); } catch (e) {}
         showEventToast(c.k === 'star' ? '⭐ SECRETO' : '🔎 ENCONTRADO', c.msg, c.inc ? ((EX.flags[c.inc]) + '/' + c.need) : '', '#1d4ed8', '#fde68a');
-        schAfterDialogue({}); refreshExHud();
+        invScan(true); schAfterDialogue({}); refreshExHud();
       }
       function schChallenge(id) {
         const ch = SCH_CHAL[id]; if (!ch) return;
@@ -12326,7 +12678,7 @@ class StoryUI {
           SCH_EXITS.forEach(e => { if (F === 1) cons('exit', e, Math.hypot(e.x - EX.x, e.z - EX.z), e.r, (isTouchUIVisible() ? '🚪 ' : 'E · ') + e.lbl); });
           SCH_STAIRS.forEach(st => { if (st.fl === F && exCond(st.show, fl)) cons('stairs', st, Math.hypot(st.x - EX.x, st.z - EX.z), st.r, (isTouchUIVisible() ? '🪜 ' : 'E · ') + st.lbl); });
           PZ_GATES.forEach(g => { if (g.fl === F && !pzGateOpen(g)) cons('gate', g, Math.hypot(g.ix - EX.x, g.iz - EX.z), g.ir, (fl[g.need] ? T('🔑 ', 'Abrir: ') : T('🔒 ', 'Cerrado: ')) + g.title); });
-          Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.kind === 'code' && q.fl === F && pzAvail(id, fl) && !pzDone(id)) cons('code', id, Math.hypot(q.x - EX.x, q.z - EX.z), 1.9, T('🔢 ', 'Usar: ') + q.t); });
+          Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.kind === 'code' && q.fl === F && pzAvail(id, fl) && !pzDone(id)) cons('code', id, Math.hypot(q.x - EX.x, q.z - EX.z), 1.9, T('🔢 ', 'Usar: ') + q.t); if (q.kind === 'use' && q.fl === F && pzAvail(id, fl) && !pzDone(id)) cons('use', id, Math.hypot(q.x - EX.x, q.z - EX.z), 2.1, T('✋ ', 'Usar: ') + q.t); });
           if (F === 1 && PZB.on && !PZB.locked) cons('pzreset', null, Math.hypot(-6.2 - EX.x, 26.5 - EX.z), 1.9, T('↺ ', 'Reiniciar las cajas'));
           if (F === 1 && (fl._s === 2 || (fl._s === 1 && fl._c >= 2))) cons('ball', null, Math.hypot(-9 - EX.x, 33.2 - EX.z), 2.4, T('⚽ ', 'Jugar saca portero'));
         }
@@ -12359,7 +12711,7 @@ class StoryUI {
         const list = step.npcs.slice();
         try { if (storyEngine.season === 1 && chapter && chapter.id >= 3 && [1, 2].includes(storyEngine.flags.sq_calc) && !list.some(n => n.name === 'Newton')) list.push({ name: 'Newton', x: 13, z: 12, dlg: NEWTON_DL, req: false, extra: true }); } catch (e) {}
         list.forEach(n => EX.npcs.push({ ...n, mesh: spawnNpc(n.name, n.x, n.z) }));
-        EX.schAllowed = true; schDoorEnsure().visible = true; albumBtn(); pzHintBtn(); PZB.locked = false; if (PZB.list.length) pzBoxesReset(pzDone('cajas'));
+        EX.schAllowed = true; schDoorEnsure().visible = true; albumBtn(); pzHintBtn(); invBtn(); PZB.locked = false; if (PZB.list.length) pzBoxesReset(pzDone('cajas'));
         setScreenState('STORY'); storyUI.hideAllOverlays(); storyUI.setChapterBadge(chapter, 'Explora'); refreshExHud();
       }
       function endExplore() {
@@ -12370,7 +12722,7 @@ class StoryUI {
         (EX.evts || []).forEach(e => scene.remove(e.mesh)); (EX.bcn || []).forEach(m => scene.remove(m));
         if (SCH.group) SCH.group.visible = false; if (SCH2.group) SCH2.group.visible = false;
         if (EX.zone === 'school') schLook(false);
-        ['ex-hud', 'ex-prompt', 'ex-joy', 'sch-fade', 'ex-album', 'ex-hintbtn', 'ex-hintbar'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
+        ['ex-hud', 'ex-prompt', 'ex-joy', 'sch-fade', 'ex-album', 'ex-inv', 'ex-hintbtn', 'ex-hintbar', 'inv-ov'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
       }
       function interactExplore() {
         if (!EX || storyEngine.state !== 'EXPLORE' || EX.busy) return; const t = nearestInteract(); if (!t) return;
@@ -12379,6 +12731,7 @@ class StoryUI {
         if (t.kind === 'stairs') { exPrompt(null); schGo(t.ref); return; }
         if (t.kind === 'gate') { exPrompt(null); pzOpenGate(t.ref); return; }
         if (t.kind === 'code') { exPrompt(null); pzKeypad(t.ref); return; }
+        if (t.kind === 'use') { exPrompt(null); pzUse(t.ref); return; }
         if (t.kind === 'pzreset') { exPrompt(null); pzBoxesReset(false); EX._act = (EX._act || 0) + 1; showEventToast('↺ CAJAS', 'Volvieron a su sitio', '', '#1d4ed8', '#fde68a'); return; }
         if (t.kind === 'ball') { exPrompt(null); startMini('sacaportero'); return; }
         if (t.kind === 'evt') { exPrompt(null); evtUse(t.ref); return; }
@@ -12440,13 +12793,13 @@ class StoryUI {
         onExploreStart: (step, chapter, flags, done) => startExplore(step, chapter, flags, done),
         onMiniStart: (step, chapter, flags, done) => { endExplore(); try { clearCast(); } catch (e) {} storyUI.hideAllOverlays(); mgRun(step.game, (res) => { const o = {}; o['mini_' + step.id + '_rank'] = res.rank; done(o); }); },
         onCutsceneStart: (step, chapter, done) => {
-          endExplore(); setCast(step.cast); step._shot = -1;
+          endExplore(); setCast(step.cast); step._shot = -1; if (step.tv) tvShow(step.tv);
           if (step.sfx && sfx[step.sfx]) sfx[step.sfx]();
           activeStoryCutscene = step;
           storyCutsceneElapsed = 0;
           setScreenState('STORY');
           storyUI.playCutscene(step, chapter, () => {
-            activeStoryCutscene = null;
+            activeStoryCutscene = null; tvHide();
             done();
           });
         },
@@ -13243,7 +13596,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb40';
+      const APP_VER = 's2-fb52';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -14548,6 +14901,7 @@ class StoryUI {
           storyEngine.tick(dt);
         }
 
+        if (game.maxLives > 0 || game._hearts) { game._hearts = game.maxLives > 0; for (let i = 0; i < players.length; i++) syncHearts(players[i]); }
         if (!isStoryPaused) {
           updateSpectators(dt, timeSec);
           updateCampusLife(dt, timeSec);

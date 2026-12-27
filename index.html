@@ -2988,6 +2988,81 @@
       })();
 
       // ----------------------------------------------------------------------
+      // OPTIMIZACIÓN: une los objetos fijos del patio (mismo material) en bloques para bajar las llamadas de dibujado.
+      // No toca nada animado (con userData), oculto, transparente ni lo que cambian los temas (césped y cancha).
+      // ----------------------------------------------------------------------
+      function batchStaticMeshes(rootList, excludeMats, info, parent) {
+        parent = parent || scene; parent.updateMatrixWorld(true); const baseInv = parent.matrixWorld.clone().invert(); const tmpM = new THREE.Matrix4();
+        const keyOf = (m) => [m.type, m.color ? m.color.getHex() : 0, m.emissive ? m.emissive.getHex() : 0, m.emissiveIntensity, m.roughness, m.metalness, m.side, m.map ? m.map.uuid : 0, m.flatShading ? 1 : 0, m.vertexColors ? 1 : 0, m.opacity, m.fog, m.wireframe ? 1 : 0, m.polygonOffset ? 1 : 0, m.depthWrite, m.depthTest, m.alphaTest].join('|');
+        const buckets = new Map(); let seen = 0, merged = 0;
+        const consider = (mesh) => {
+          seen++;
+          const mat = mesh.material, g = mesh.geometry;
+          if (!mesh.isMesh || mesh.isSkinnedMesh || mesh.isInstancedMesh || Array.isArray(mat) || !g || !g.isBufferGeometry) return;
+          if (mat.transparent || mat.opacity < 1 || excludeMats.has(mat) || mesh.renderOrder !== 0 || !mesh.frustumCulled || mesh.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return;
+          if (mesh.morphTargetInfluences && mesh.morphTargetInfluences.length) return;
+          const a = g.attributes; if (!a.position || !a.normal || !a.uv || Object.keys(a).length !== 3) return;
+          tmpM.multiplyMatrices(baseInv, mesh.matrixWorld); if (tmpM.determinant() <= 0) return;
+          const k = keyOf(mat) + '#' + (mesh.castShadow ? 1 : 0) + (mesh.receiveShadow ? 1 : 0);
+          let b = buckets.get(k); if (!b) { b = { mat, cs: mesh.castShadow, rs: mesh.receiveShadow, list: [] }; buckets.set(k, b); }
+          b.list.push(mesh); mesh.__bm = tmpM.clone();
+        };
+        rootList.forEach(r => r.traverse(o => { if (o.isMesh) consider(o); }));
+        buckets.forEach(b => {
+          if (b.list.length < 2) return;
+          let start = 0;
+          while (start < b.list.length) {
+            let verts = 0, end = start; while (end < b.list.length && verts < 60000) { verts += b.list[end].geometry.attributes.position.count; end++; }
+            const part = b.list.slice(start, end); start = end; if (part.length < 2) continue;
+            let total = 0, idxTotal = 0; const geos = part.map(m => { const g = m.geometry.index ? m.geometry : m.geometry.toNonIndexed(); return g; });
+            const BM = part.map(m => m.__bm);
+            const nonIdx = geos.some(g => !g.index);
+            let pos, nor, uv, ind = null, vOff = 0, iOff = 0;
+            geos.forEach(g => { total += g.attributes.position.count; idxTotal += g.index ? g.index.count : g.attributes.position.count; });
+            pos = new Float32Array(total * 3); nor = new Float32Array(total * 3); uv = new Float32Array(total * 2); ind = new Uint32Array(idxTotal);
+            const v3 = new THREE.Vector3(), nm = new THREE.Matrix3();
+            part.forEach((m, i) => {
+              const g = geos[i], P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; nm.getNormalMatrix(BM[i]);
+              for (let j = 0; j < P.count; j++) {
+                v3.fromBufferAttribute(P, j).applyMatrix4(BM[i]); pos[(vOff + j) * 3] = v3.x; pos[(vOff + j) * 3 + 1] = v3.y; pos[(vOff + j) * 3 + 2] = v3.z;
+                v3.fromBufferAttribute(N, j).applyMatrix3(nm).normalize(); nor[(vOff + j) * 3] = v3.x; nor[(vOff + j) * 3 + 1] = v3.y; nor[(vOff + j) * 3 + 2] = v3.z;
+                uv[(vOff + j) * 2] = U.getX(j); uv[(vOff + j) * 2 + 1] = U.getY(j);
+              }
+              if (g.index) { for (let j = 0; j < g.index.count; j++) ind[iOff + j] = g.index.getX(j) + vOff; iOff += g.index.count; } else { for (let j = 0; j < P.count; j++) ind[iOff + j] = vOff + j; iOff += P.count; }
+              vOff += P.count;
+            });
+            const mg = new THREE.BufferGeometry();
+            mg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); mg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); mg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); mg.setIndex(new THREE.BufferAttribute(ind, 1));
+            const mm = new THREE.Mesh(mg, b.mat); mm.castShadow = b.cs; mm.receiveShadow = b.rs; mm.matrixAutoUpdate = false; mm.userData = {}; mm.name = 'batched';
+            parent.add(mm);
+            part.forEach(m => { delete m.__bm; if (info.keep) info.keep.push({ mesh: m, mw: m.matrixWorld.clone(), vis: m.visible }); if (m.parent) m.parent.remove(m); });
+            merged += part.length; info.blocks++;
+          }
+        });
+        info.seen = seen; info.merged = merged;
+      }
+      (function () {
+        const info = { blocks: 0, seen: 0, merged: 0 }; if (window.__TESTBATCH) info.keep = [];
+        try {
+          if (window.__NOBATCH) return;
+          scene.updateMatrixWorld(true);
+          const exclude = new Set([grassGround, courtMesh, forcefieldGroup, jaggerPet.group]);
+          const excludeMats = new Set(); exclude.forEach(o => o.traverse(c => { if (c.isMesh) excludeMats.add(c.material); }));
+          const roots = scene.children.filter(r => {
+            if (exclude.has(r) || !r.visible || r.isLight || r.isSprite || r.isLine || r.isPoints || r.name === 'batched') return false;
+            let ok = true; r.traverse(o => { if (!o.visible || (o.userData && Object.keys(o.userData).length) || o.isSprite || o.isLine || o.isPoints || o.isLight || o.isSkinnedMesh) ok = false; });
+            return ok;
+          });
+          if (info.keep) info.roots = roots.map(r => ({ r, pos: r.position.clone(), rot: r.rotation.clone(), sc: r.scale.clone(), vis: r.visible }));
+          batchStaticMeshes(roots, excludeMats, info);
+        } catch (e) { console.warn('batch', e); }
+        window.__batchInfo = info;
+      })();
+      function schBatch(G) {
+        try { if (window.__NOBATCH) return; const info = { blocks: 0, seen: 0, merged: 0 }; if (window.__TESTBATCH) info.keep = []; batchStaticMeshes([G], new Set(), info, G); (window.__batchSch = window.__batchSch || []).push(info); } catch (e) { console.warn('schBatch', e); }
+      }
+
+      // ----------------------------------------------------------------------
       // F. UNA ÚNICA PELOTA FÍSICA REAL, SOMBRA Y ANILLO DE PUNTERÍA
       // ----------------------------------------------------------------------
       const BALL_RADIUS = 0.36;
@@ -11302,6 +11377,7 @@ class StoryUI {
             rug(0, -38.5, 5.0, 3.4, '#16a34a', '#f8fafc'); cyl(0.22, 0.6, '#dc2626', -2.2, 0, -40.5, true); box(0.8, 0.55, 0.5, '#111827', 2.2, 0, -40.5, true); box(0.5, 0.3, 0.05, '#6b7280', 2.2, 0.15, -40.2);   // radio y bocina
             const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.8, 4), M('#facc15')); arrow.rotation.x = Math.PI / 2; add(arrow, 0, 0.1, -33.0);
             lab2('AZOTEA · VISTA AL PATIO', 0, -46.5, 4.4);
+            schBatch(G);
             return G;
           }
 
@@ -11447,6 +11523,7 @@ class StoryUI {
         // etiquetas de sala
         const lab = (t, x, z, w) => { const s = schLabel(t, w || 3.4); s.position.set(x, 2.9, z); G.add(s); };
         lab('ENTRADA PRINCIPAL', 0, 15.6, 3.6); lab('DIRECCIÓN', -12, 10.3, 3.2); lab('COMEDOR', -9.5, -5.2); lab('AULA 1', -9, -8.3, 2.8); lab('AULA 2', -9, -19.5, 2.8); lab('CASILLEROS', 5.5, -20.2, 3.6); lab('SALA DE EXPRESIÓN', 9, -22.3, 4.4);
+        schBatch(G);
       }
 
       // ======================================================================
@@ -12429,12 +12506,12 @@ class StoryUI {
       }
       function pzShowHint() {
         if (!EX) return; let b = document.getElementById('ex-hintbar'); if (!b) { b = document.createElement('div'); b.id = 'ex-hintbar'; b.style.cssText = 'position:fixed;top:104px;left:50%;transform:translateX(-50%);z-index:42;background:#fde047;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:8px 14px;font:700 13px Inter,sans-serif;max-width:min(92vw,520px);text-align:center'; document.body.appendChild(b); }
-        b.textContent = '💡 ' + pzHintText(); clearTimeout(b._t); b._t = setTimeout(() => b.remove(), 15000); EX.lastProg = performance.now();
+        b.textContent = '💡 ' + pzHintText() + '  ✕'; b.style.cursor = 'pointer'; b.style.top = '56px'; b.style.maxWidth = 'min(70vw,460px)'; b.style.fontSize = '12px'; b.style.padding = '6px 10px'; b.onclick = (e) => { e.stopPropagation(); clearTimeout(b._t); b.remove(); }; b.ontouchstart = (e) => { e.stopPropagation(); }; clearTimeout(b._t); b._t = setTimeout(() => b.remove(), 8000); EX.lastProg = performance.now();
       }
       function pzHintBtn() {
         if (document.getElementById('ex-hintbtn') || !EX) return; const b = document.createElement('button'); b.id = 'ex-hintbtn'; b.textContent = '💡';
         b.style.cssText = 'position:fixed;top:100px;right:10px;z-index:41;width:42px;height:42px;background:#eab308;color:#18181b;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;font-size:20px;cursor:pointer';
-        b.onclick = (e) => { e.stopPropagation(); pzShowHint(); }; document.body.appendChild(b);
+        b.onclick = (e) => { e.stopPropagation(); const hb = document.getElementById('ex-hintbar'); if (hb) { clearTimeout(hb._t); hb.remove(); } else pzShowHint(); }; document.body.appendChild(b);
       }
       function pzAutoHint() {
         const now = performance.now(); const sig = Object.keys(EX.flags).length + '|' + Object.values(EX.flags).reduce((a, v) => a + (Number(v) || 0), 0) + '|' + EX.zone + (EX.fl || 1) + '|' + Object.keys(EX.talked).length + '|' + (EX._act || 0);
@@ -13596,7 +13673,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb52';
+      const APP_VER = 's2-fb56';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -14884,7 +14961,8 @@ class StoryUI {
       let adaptEma = 0, adaptN = 0;
       function animate(now) {
         requestAnimationFrame(animate);
-        const capFps = PERF.fps || ((game.screenState === 'MAIN_MENU' || game.screenState === 'SPLASH' || game.screenState === 'TUTORIAL') ? 30 : 60);
+        if (document.hidden) return;
+        const capFps = PERF.fps || ((game.screenState === 'MAIN_MENU' || game.screenState === 'SPLASH' || game.screenState === 'TUTORIAL') ? 20 : 60);
         if (capFps && (now - lastFrameTime) < (1000 / capFps) - 6) return;
         const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
@@ -15009,6 +15087,10 @@ class StoryUI {
         }
 
         if (mp.spec && mp.active && game.screenState === 'PLAYING') specCam(dt, now);
+        // menús: las sombras se recalculan solo 1 de cada 3 cuadros (ahorra batería y calor)
+        const menuLike = (game.screenState === 'MAIN_MENU' || game.screenState === 'SPLASH' || game.screenState === 'TUTORIAL');
+        renderer.shadowMap.autoUpdate = !menuLike;
+        if (menuLike && (window.__shN = ((window.__shN || 0) + 1)) % 3 === 1) renderer.shadowMap.needsUpdate = true;
         renderer.render(scene, camera);
       }
 

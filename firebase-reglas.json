@@ -647,6 +647,16 @@
           ".validate": false
         }
       }
+    },
+    "storystats": {
+      ".read": true,
+      "$k": {
+        ".validate": "$k.matches(/^[A-Za-z0-9_]{1,40}$/)",
+        "$i": {
+          ".validate": "$i.matches(/^[0-9]$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000000 && (!data.exists() || newData.val() == data.val() + 1)",
+          ".write": true
+        }
+      }
     }
   }
 }

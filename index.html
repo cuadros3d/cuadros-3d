@@ -1824,12 +1824,12 @@
       const canvas = document.getElementById('game-canvas');
       const IS_MOBILE_DEVICE = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && Math.min(screen.width, screen.height) <= 900;
       const PERF_MODE = (userSettings.perf && userSettings.perf !== 'auto') ? userSettings.perf : (IS_MOBILE_DEVICE ? 'balanced' : 'high');
-      const PERF = ({ high: { dpr: 2, shadows: true, aa: true, fps: 0 }, balanced: { dpr: 2, shadows: false, aa: true, fps: 0 }, saver: { dpr: 1.5, shadows: false, aa: false, fps: 30 } })[PERF_MODE] || { dpr: 2, shadows: true, aa: true, fps: 0 };
+      const PERF = ({ high: { dpr: 1.5, shadows: true, aa: true, fps: 0 }, balanced: { dpr: 1.35, shadows: false, aa: true, fps: 0 }, saver: { dpr: 1, shadows: false, aa: false, fps: 30 } })[PERF_MODE] || { dpr: 1.5, shadows: true, aa: true, fps: 0 };
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: PERF.aa, powerPreference: PERF_MODE === 'high' ? 'high-performance' : 'low-power' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PERF.dpr));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.shadowMap.enabled = PERF.shadows;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x4ea8de);
@@ -1844,8 +1844,8 @@
       const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
       sunLight.position.set(26, 44, 22);
       sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 2048;
-      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
       sunLight.shadow.camera.near = 5;
       sunLight.shadow.camera.far = 120;
       const dShadow = 34;
@@ -12199,7 +12199,7 @@ class StoryUI {
         });
       }
       function schEnter() {
-        schBuild(); pzBuild(1); schFade(() => {
+        schBuild(); pzBuild(1); SCH.group.visible = false; schFade(() => {
           schNpcMeshes(); EX.zone = 'school'; EX.fl = 1; EX._sky = null; if (SCH2.group) SCH2.group.visible = false; EX.px = EX.x; EX.pz = EX.z; EX.x = SCH_SPAWN.x; EX.z = SCH_SPAWN.z; EX.face = Math.PI / 2;
           EX.npcs.forEach(n => n.mesh.visible = false); if (schDoorMesh) schDoorMesh.visible = false; SCH.group.visible = true; schLook(true);
           const c = new THREE.Vector3(SCH_OX + EX.x, 9.5, EX.z + 6.5); camera.position.copy(c); camera.lookAt(SCH_OX + EX.x, 0.8, EX.z - 1);
@@ -12208,7 +12208,7 @@ class StoryUI {
       }
       function schLeave() {
         schFade(() => {
-          EX.zone = 'patio'; EX.fl = 1; EX.x = -6.4; EX.z = SCH_DOOR.z; EX.face = Math.PI / 2;
+          if (SCH.group) SCH.group.visible = false; if (SCH2.group) SCH2.group.visible = false; EX.zone = 'patio'; EX.fl = 1; EX.x = -6.4; EX.z = SCH_DOOR.z; EX.face = Math.PI / 2;
           EX.npcs.forEach(n => n.mesh.visible = true); if (schDoorMesh) schDoorMesh.visible = true;
           if (EX.schNpcs) { EX.schNpcs.forEach(n => n.mesh.visible = false); EX.schItems.forEach(i => i.mesh.visible = false); }
           schLook(false); EX._sky = null; camera.position.set(EX.x * 0.8, 8.5, EX.z + 11); refreshExHud();
@@ -12318,6 +12318,7 @@ class StoryUI {
         if (EX.schNpcs) { EX.schNpcs.forEach(n => scene.remove(n.mesh)); EX.schItems.forEach(i => scene.remove(i.mesh)); }
         if (schDoorMesh && schDoorMesh.parent) scene.remove(schDoorMesh);
         (EX.evts || []).forEach(e => scene.remove(e.mesh));
+        if (SCH.group) SCH.group.visible = false; if (SCH2.group) SCH2.group.visible = false;
         if (EX.zone === 'school') schLook(false);
         ['ex-hud', 'ex-prompt', 'ex-joy', 'sch-fade', 'ex-album', 'ex-hintbtn', 'ex-hintbar'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
       }
@@ -13192,7 +13193,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb32';
+      const APP_VER = 's2-fb33';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -14464,8 +14465,8 @@ class StoryUI {
 
       function animate(now) {
         requestAnimationFrame(animate);
-        const capFps = PERF.fps || ((IS_MOBILE_DEVICE && game.screenState === 'MAIN_MENU') ? 30 : 0);
-        if (capFps && (now - lastFrameTime) < (1000 / capFps) - 2) return;
+        const capFps = PERF.fps || ((game.screenState === 'MAIN_MENU' || game.screenState === 'SPLASH' || game.screenState === 'TUTORIAL') ? 30 : 60);
+        if (capFps && (now - lastFrameTime) < (1000 / capFps) - 4) return;
         const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
         const isStoryPaused = (typeof storyEngine !== 'undefined' && storyEngine.state === 'PAUSED');

@@ -9661,6 +9661,8 @@ STORY_CHAPTERS_S2.splice(2,0,S2_CH3,S2_CH4,S2_CH5);
 const STORY_EXTRA_CAST=[{ name: 'Newton', shirt: '#f8fafc', pants: '#1e3a8a', skin: '#f1c9a5', hairStyle: 'glasses', bodyType: 'slim', heightType: 'tall', faceStyle: 'confident', isCeleb: false, secretSkill: null }];
 const MK=(k,x)=>Object.assign({[k]:1},x||{});
 // Conversación de un NPC: primera vez (cond !key) + línea corta si se repite
+const NPX=m=>{m[3].push(['Memo',"El casillero dorado, muchacho: puerta azul, al noroeste del patio. Los números están en la pizarra del Aula 1, el menú del comedor y la vitrina de la Dirección.",null,'m1_memo&!pz_locker'],['Memo',"…Mis guantes. Y la foto del torneo. Veinte años. Está bien, Brian: ahora sí te creo. Gánale a Papu.",[["Voy por él.",{m1_done:1}]],'pz_locker&!m1_done'],['Memo',"Gánale a Papu. Después hablamos.",null,'m1_done']);return m;};
+const EXC1=st=>Object.assign(st,{need:'m1_done',dyn:f=>f.m1_done?null:(f.pz_locker?'Vuelve con Memo: ya abriste el casillero':(f.m1_memo?'Entra al colegio y abre el casillero dorado de Memo (pistas: Aula 1, comedor y Dirección)':null)),goDoor:f=>!!f.m1_memo&&!f.pz_locker,goNpc:f=>(f.pz_locker&&!f.m1_done)?'Memo':null,goPz:f=>!!f.m1_memo&&!f.pz_locker});
 const NP=(n,x,z,key,body,again,req)=>[n,x,z,body.map(l=>{const a=l.slice();while(a.length<7)a.push(undefined);a[3]='!'+key+(l[3]?'&'+l[3]:'');return a;}).concat(again?[[n,again,null,key]]:[]),req];
 const s1Learn=f=>({mauro:f.lives_s1c5_mauro>0,dylan:f.lives_s1c5_dylan>0,karime:f.lives_s1c5_karime>0});
 const s1Edge=f=>{const L=s1Learn(f);
@@ -9699,7 +9701,7 @@ const S1C1={id:1,title:"Capítulo 1: El Don Nadie",subtitle:"Último de la fila"
   S([-3,2.6,19],[-5,2,17],[-6,1.4,15],5,"Nunca ha ganado un partido. Pero tampoco ha dejado de volver."),
   S([8,2.6,10],[6,2.2,8],[6,1.4,15],4,"Papu lo mira desde las gradas y se ríe fuerte. Es la risa de siempre. Esta vez, a Brian le pesa más."),
   S([-5,2.6,0],[-3,2.2,-4],[0,1.4,-8],4,"En el rincón, un viejo maestro de pelota lo observa sin decir nada. Memo.")],[[B,-6,15],['Memo',0,-8],['Papu',6,15]]),
- EXP2('c1x',"Camina (WASD) y habla con Memo [E]. Habla también con los demás: lo que digas te define.",[
+ EXC1(EXP2('c1x',"Camina (WASD) y habla con todos [E]. Memo te mandará a buscar algo dentro del colegio.",[
   NP('Karime',-6,7,'m1_karime',[
    ['Karime',"Brian, todos se ríen de ti, pero yo te veo llegar primero y irte último. Eso no es de perdedor."],
    [B,"¿Y qué es, entonces?"],
@@ -9721,16 +9723,16 @@ const S1C1={id:1,title:"Capítulo 1: El Don Nadie",subtitle:"Último de la fila"
     ["¿Qué secreto?",MK('m1_cam',{o1b:1,'+s1t_camila':1}),'Camila',"Si te lo cuento, deja de ser secreto. Vuelve cuando lo merezcas."],
     ["Anotado. Gracias, Camila.",MK('m1_cam',{o1b:1,'+s1t_camila':1}),'Camila',"De nada. Y cómete algo, que se te nota."]]]],
    "Suerte con Papu. Es más ruido que pelota.",0),
-  NP('Memo',0,-8,'m1_memo',[
+  NPX(NP('Memo',0,-8,'m1_memo',[
    ['Memo',"Llevas semanas mirándome desde lejos. ¿Qué quieres, muchacho?"],
    [B,"Quiero aprender."],
    ['Memo',"Aprender. Qué palabra tan grande para alguien que nunca ha ganado un partido. A ver: ¿por qué sigues viniendo si siempre pierdes?",[
     ["Porque no quiero ser uno más que se rinde.",{s1_why:'grit','+sty_grit':1,'+s1t_memo':1},'Memo',"…Eso no se enseña. Eso se tiene."],
     ["Porque en este patio me siento en casa.",{s1_why:'heart','+sty_heart':1,'+s1t_memo':1},'Memo',"Una casa se defiende, muchacho. Eso ya es algo."],
     ["Porque quiero entender cómo piensan los que ganan.",{s1_why:'wit','+sty_wit':1,'+s1t_memo':1},'Memo',"Pregunta lista. Cuidado: pensar demasiado también te hace perder."]],null,0,0,'porque'],
-   ['Memo',"Gánale a Papu. Un partido, uno solo. Si te rindes a mitad, no vuelvas.",[["Voy.",MK('m1_memo')]]]],
-   "Gánale a Papu. Después hablamos.")
- ]),
+   ['Memo',"Antes de Papu, una prueba de paciencia. Hace veinte años cerré mi casillero dorado, en el colegio, y olvidé el código. Lo dejé escrito en tres lugares: la pizarra del Aula 1, el menú del comedor y la vitrina de trofeos de la Dirección. Tráeme lo que hay dentro.",[["Voy a buscarlo.",MK('m1_memo',{memo_task:1})]]]],
+   0))
+ ])),
  f=>MT2('s1c1m',"Primer paso","Vence a Papu (1 vs 1)"+(f.s1_bet==='mango'?" y averigua qué esconde":""),'Papu',0.7,0.72,0.45,1,3,2,false,2,{hazards:['wind']}),
  CINE('c1b',[S([-5,2.6,0],[-3,2.2,-4],[0,1.5,-8],5,"Memo no aplaude. Solo asiente, apenas, una vez."),
   S([6,2.6,12],[4,2.2,9],[6,1.5,8],4,"Papu se rasca la cabeza. Perdió… y por primera vez no se rio."),
@@ -11756,7 +11758,7 @@ class StoryUI {
         document.body.appendChild(z);
         return z;
       }
-      function exUI(html) { let h = document.getElementById('ex-hud'); if (!h) { h = document.createElement('div'); h.id = 'ex-hud'; h.addEventListener('click', () => { if (EX) { EX.hudOpen = !EX.hudOpen; refreshExHud(); } }); h.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:40;background:#f5f2eb;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:6px 14px;font:700 13px Inter,sans-serif;text-align:center;max-width:92vw'; document.body.appendChild(h); } h.innerHTML = html; }
+      function exUI(html) { let h = document.getElementById('ex-hud'); if (!h) { h = document.createElement('div'); h.id = 'ex-hud'; h.addEventListener('click', () => { if (EX) { EX.hudOpen = !EX.hudOpen; refreshExHud(); } }); h.style.cssText = 'position:fixed;top:54px;left:10px;z-index:40;background:rgba(245,242,235,.86);border:2px solid #18181b;box-shadow:2px 2px 0 #18181b;padding:3px 9px;font:700 12px Inter,sans-serif;text-align:left;max-width:min(64vw,400px);cursor:pointer;line-height:1.3'; document.body.appendChild(h); } h.innerHTML = html; }
       function exPrompt(txt) { let p = document.getElementById('ex-prompt'); if (!p) { p = document.createElement('button'); p.id = 'ex-prompt'; p.style.cssText = 'position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:40;background:#eab308;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;padding:8px 18px;font:800 15px Inter,sans-serif;cursor:pointer'; p.onclick = interactExplore; document.body.appendChild(p); } p.classList.toggle('ex-touch', isTouchUIVisible()); p.style.display = txt ? 'block' : 'none'; if (txt) p.textContent = txt; }
       // ---- COLEGIO (primer piso) dentro del modo explorar ----
       const SCH_NAMES = { llaveaz: 'la llave de la azotea', notabano: 'una nota vieja', pagina: 'una página', gafas: 'las gafas', silbato: 'el silbato', planta: 'la maceta', llave: 'la llave', botiq: 'el botiquín', calc: 'la calculadora', part: 'la partitura', mango: 'un mango', nota: 'una nota', star: 'algo que brilla' };
@@ -11935,7 +11937,7 @@ class StoryUI {
         const iv = setInterval(() => { left--; tt.textContent = Math.max(0, left); if (left <= 0) { clearInterval(iv); o.remove(); const c = Math.min(15, Math.round(n / 3)); try { window.ecoAdd && c && window.ecoAdd(c); progAddXP(Math.min(15, n)); } catch (x) {} if (EX) { EX.paused = false; EX.busy = false; storyEngine.state = 'EXPLORE'; } showEventToast('⚽ JUEGUITOS', n + ' toques', '+' + c + ' monedas', '#15803d', '#fde68a'); } }, 1000);
       }
       function exTick(dt) {
-        if (storyEngine.state !== 'EXPLORE' || EX.busy) return; pzAutoHint();
+        if (storyEngine.state !== 'EXPLORE' || EX.busy) return; pzAutoHint(); exBeacons();
         if (EX.zone === 'school') { schSky(); albumPlaceCheck(); } else { evtTick(dt); if (!EX._pa) { EX._pa = 1; albumPlace('patio'); } if (Math.hypot(SCH_DOOR.x + 1.6 - EX.x, SCH_DOOR.z - EX.z) < 3) albumPlace('entrada'); }
       }
 
@@ -12093,20 +12095,60 @@ class StoryUI {
       function chapterDecisions(cont) {
         let st = {}; try { st = JSON.parse(localStorage.getItem(SNAP_KEY)) || {}; } catch (e) {}
         const season = storyEngine.season || 1;
-        const keys = Object.keys(st).filter(k => st[k].s === season && !st[k].shown && !DEC_SKIP.has(k) && st[k].o && st[k].o.length > 1);
+        const keys = Object.keys(st).filter(k => st[k].s === season && !DEC_SKIP.has(k) && st[k].o && st[k].o.length > 1).sort((x, y) => (st[x].c || 0) - (st[y].c || 0));
         if (!keys.length) { cont(); return; }
-        const tmo = (p) => Promise.race([p, new Promise(r => setTimeout(() => r(null), 2500))]);
-        Promise.all(keys.map(k => st[k].n ? null : tmo(window.storyVote ? window.storyVote(k, st[k].me, st[k].o.length) : null).then(r => { if (r) st[k].n = r.counts; }).catch(() => {}))).then(() => {
+        const tmo = (p) => Promise.race([p, new Promise(r => setTimeout(() => r(null), 3000))]);
+        Promise.all(keys.map(k => (st[k].n && st[k].n.length) ? null : tmo(window.storyVote ? window.storyVote(k, st[k].me, st[k].o.length) : null).then(r => { if (r) st[k].n = r.counts; }).catch(() => {}))).then(() => {
           keys.forEach(k => { st[k].shown = 1; }); try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); } catch (e) {}
           const esc = (t) => String(t || '').replace(/</g, '&lt;');
-          const o = document.createElement('div'); o.id = 'dec-screen'; o.style.cssText = 'position:fixed;inset:0;z-index:9300;background:rgba(10,10,20,.9);display:flex;align-items:center;justify-content:center;padding:10px;font-family:Inter,sans-serif;overflow:auto';
-          const cards = keys.map(k => { const d = st[k], tot = (d.n || []).reduce((a, b) => a + b, 0), p = tot ? Math.round((d.n[d.me] || 0) / tot * 100) : null;
-            const head = p == null ? 'Tu decisión:' : (p >= 50 ? 'Tú y el ' + p + '% de los jugadores eligieron:' : 'Elegiste distinto: solo el ' + p + '% de los jugadores eligió:');
-            const bars = p == null ? '' : d.o.map((l, j) => { const q = Math.round((d.n[j] || 0) / tot * 100); return '<div style="font-size:11px;margin-top:5px;' + (j === d.me ? 'font-weight:800' : 'opacity:.7') + '">' + esc(l) + '<div style="height:7px;background:#e4e4e7;margin-top:2px"><div style="height:100%;width:' + q + '%;background:' + (j === d.me ? '#7c3aed' : '#a1a1aa') + '"></div></div><span style="float:right;margin-top:-16px">' + q + '%</span></div>'; }).join('');
-            return '<div style="background:#fff;border:3px solid #18181b;padding:10px;margin-top:10px;text-align:left"><div style="font:800 13px Inter;color:#7c3aed">' + head + '</div><div style="font:700 14px Inter;margin-top:3px">«' + esc(d.o[d.me]) + '»</div>' + bars + '</div>'; }).join('');
-          o.innerHTML = '<div style="background:#f5f2eb;border:4px solid #18181b;box-shadow:6px 6px 0 #18181b;width:min(94vw,520px);padding:14px;text-align:center"><div style="font:700 10px monospace;letter-spacing:2px;color:#ea580c">DECISIONES DEL CAPÍTULO</div><b style="font:800 20px Inter">Así decidiste</b>' + cards + '<button id="dec-ok" style="margin-top:14px;width:100%;font:800 15px Inter;padding:10px;border:3px solid #18181b;background:#eab308;cursor:pointer">Continuar ▸</button></div>';
-          document.body.appendChild(o); o.querySelector('#dec-ok').onclick = () => { o.remove(); cont(); };
+          const items = keys.map(k => { const d = st[k], tot = (d.n || []).reduce((a, b) => a + b, 0); return { q: d.q, a: d.o[d.me], p: tot ? Math.round((d.n[d.me] || 0) / tot * 100) : null, tot }; });
+          const acc = season === 2 ? ['#22d3ee', '#2563eb'] : ['#fbbf24', '#ea580c'];
+          const o = document.createElement('div'); o.id = 'dec-screen';
+          o.style.cssText = 'position:fixed;inset:0;z-index:9300;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;font-family:Inter,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 20%,#312e81 0%,#0f0a24 65%,#05030f 100%);overflow:hidden';
+          o.innerHTML = '<style>@keyframes decIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}@keyframes decSh{0%{background-position:-200% 0}100%{background-position:200% 0}}#dec-screen .dc{animation:decIn .45s ease both}#dec-screen button{cursor:pointer}</style>'
+            + '<div style="font:700 11px monospace;letter-spacing:4px;color:' + acc[0] + '">TEMPORADA ' + season + ' · TUS DECISIONES</div>'
+            + '<div id="dec-dots" style="display:flex;gap:6px;margin:10px 0 14px"></div>'
+            + '<div id="dec-card" style="width:min(92vw,520px)"></div>'
+            + '<button id="dec-ok" style="margin-top:18px;padding:11px 34px;border-radius:999px;border:0;font:800 14px Inter;color:#111;background:linear-gradient(90deg,' + acc[0] + ',' + acc[1] + ');box-shadow:0 6px 24px ' + acc[1] + '66">Siguiente</button>';
+          document.body.appendChild(o);
+          let i = 0, raf = 0;
+          const card = o.querySelector('#dec-card'), btn = o.querySelector('#dec-ok'), dots = o.querySelector('#dec-dots');
+          const show = () => {
+            const it = items[i]; cancelAnimationFrame(raf);
+            dots.innerHTML = items.map((_, j) => '<span style="width:' + (j === i ? 22 : 8) + 'px;height:8px;border-radius:9px;background:' + (j <= i ? acc[0] : 'rgba(255,255,255,.22)') + ';transition:all .3s"></span>').join('');
+            const p = it.p, msg = p == null ? 'Tu decisión' : (p >= 50 ? 'Tú y el <b style="color:' + acc[0] + '">' + p + '%</b> de los jugadores decidieron' : 'Solo el <b style="color:' + acc[0] + '">' + p + '%</b> de los jugadores decidió como tú');
+            const note = p == null ? 'Sin conexión: no se pudo cargar el porcentaje.' : (p >= 70 ? 'La mayoría pensó igual que tú.' : (p >= 50 ? 'Más de la mitad coincidió contigo.' : (p >= 25 ? 'Tomaste un camino distinto al de muchos.' : 'Elegiste un camino muy poco común.')));
+            card.innerHTML = '<div class="dc" style="background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.22);border-radius:22px;padding:22px 20px;text-align:center;backdrop-filter:blur(6px);box-shadow:0 18px 60px rgba(0,0,0,.5)">'
+              + (it.q ? '<div style="font:600 12px Inter;opacity:.7;margin-bottom:8px">' + esc(it.q) + '</div>' : '')
+              + '<div style="font:700 15px Inter;line-height:1.3">' + msg + '</div>'
+              + '<div style="font:700 17px Inter;margin:10px auto 4px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.35);border-left:4px solid ' + acc[0] + '">«' + esc(it.a) + '»</div>'
+              + (p == null ? '' : '<div id="dec-pct" style="font:900 64px/1 Inter;margin:14px 0 8px;background:linear-gradient(90deg,' + acc[0] + ',' + acc[1] + ');-webkit-background-clip:text;background-clip:text;color:transparent">0%</div>'
+                + '<div style="position:relative;height:16px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.4)"><div id="dec-bar" style="height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,' + acc[0] + ',' + acc[1] + ');box-shadow:0 0 18px ' + acc[0] + '"></div></div>'
+                + '<div style="display:flex;justify-content:space-between;font:600 10px Inter;opacity:.55;margin-top:4px"><span>0%</span><span>' + it.tot + ' jugador' + (it.tot === 1 ? '' : 'es') + '</span><span>100%</span></div>')
+              + '<div style="font:600 12px Inter;opacity:.75;margin-top:12px">' + note + '</div></div>';
+            btn.textContent = i === items.length - 1 ? 'Continuar' : 'Siguiente';
+            if (p != null) { const bar = card.querySelector('#dec-bar'), pc = card.querySelector('#dec-pct'), t0 = performance.now();
+              const step = (t) => { const k = Math.min(1, (t - t0) / 1300), e = 1 - Math.pow(1 - k, 3); bar.style.width = (p * e) + '%'; pc.textContent = Math.round(p * e) + '%'; if (k < 1) raf = requestAnimationFrame(step); };
+              raf = requestAnimationFrame(step); }
+          };
+          btn.onclick = () => { if (i < items.length - 1) { i++; show(); } else { cancelAnimationFrame(raf); o.remove(); cont(); } };
+          show();
         });
+      }
+
+      function exBeacons() {
+        EX.bcn = EX.bcn || []; const fl = schFlags(), st = EX.step || {}, targets = [];
+        if (EX.zone === 'patio') {
+          EX.npcs.forEach(n => { if (n.req && !EX.talked[n.name]) targets.push([n.mesh.position.x, n.mesh.position.z, 3.3]); });
+          const gn = st.goNpc && st.goNpc(fl); if (gn) { const n = EX.npcs.find(n => n.name === gn); if (n) targets.push([n.mesh.position.x, n.mesh.position.z, 3.3]); }
+          if (st.goDoor && st.goDoor(fl)) targets.push([SCH_DOOR.x + 1.6, SCH_DOOR.z, 4.6]);
+        } else if (EX.fl !== 2 && st.goPz && st.goPz(fl)) {
+          ['pizarra', 'menu', 'trofeo'].forEach((id, i) => { if (!fl['clue_l' + (i + 1)]) { const sg = SCH_SIGNS.find(x => x.id === id); if (sg) targets.push([SCH_OX + sg.x, sg.z, 2.7]); } });
+          if (['clue_l1', 'clue_l2', 'clue_l3'].every(k => fl[k])) targets.push([SCH_OX + PZ.locker.x, PZ.locker.z, 3.3]);
+        }
+        while (EX.bcn.length < targets.length) { const g = new THREE.ConeGeometry(0.28, 0.6, 4); g.rotateX(Math.PI); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xfde047 })); const e = new THREE.Mesh(g.clone(), new THREE.MeshBasicMaterial({ color: 0x18181b, side: THREE.BackSide })); e.scale.setScalar(1.18); m.add(e); scene.add(m); EX.bcn.push(m); }
+        const t = performance.now();
+        EX.bcn.forEach((m, i) => { const tg = targets[i]; m.visible = !!tg; if (tg) { m.position.set(tg[0], tg[2] + Math.sin(t * 0.006) * 0.18, tg[1]); m.rotation.y = t * 0.004; } });
       }
 
       function schOpen() { try { return !(storyEngine.season === 1 && EX && EX.chapter && EX.chapter.id === 4); } catch (e) { return true; } }
@@ -12290,24 +12332,23 @@ class StoryUI {
         return best;
       }
       function refreshExHud() {
-        const fl = schFlags();
-        const compact = isTouchUIVisible() || window.innerWidth < 900;
-        const stars = '<span style="font-weight:600;font-size:11px">⭐ ' + schStarCount(fl) + '/' + (fl._s === 2 ? 8 : 5) + ' · 🧩 ' + pzCount(fl) + '/' + pzTotal(fl) + '</span>';
+        const fl = schFlags(), sm = 'font-weight:600;font-size:11px', open = !!EX.hudOpen;
+        const stars = '⭐ ' + schStarCount(fl) + '/' + (fl._s === 2 ? 8 : 5) + ' · 🧩 ' + pzCount(fl) + '/' + pzTotal(fl);
+        const close = open ? '<br><span style="font-weight:600;font-size:10px;opacity:.6">Toca para cerrar ▴</span>' : '';
+        const obj = EX.step && EX.step.dyn ? EX.step.dyn(fl) : null;
         if (EX.zone === 'school') {
-          const q = schQuestLines();
-          const h = (EX.fl === 2 ? '🏫 Segundo piso · ' : '🏫 Colegio · ') + stars + (q.length ? '<br><span style="font-weight:600;font-size:11px">' + (compact ? q.slice(0, 1) : q).join('<br>') + '</span>' : '<br><span style="font-weight:600;font-size:11px">' + (EX.fl === 2 ? 'Habla con todos · busca ⭐ · escaleras = bajar' : 'Habla con todos · busca ⭐ ocultas · puerta azul = al patio') + '</span>');
-          exUI(h); return;
+          const q = schQuestLines(), head = (EX.fl === 2 ? '🏫 2.º piso · ' : '🏫 Colegio · ') + stars;
+          if (open) exUI(head + (obj ? '<br><span style="' + sm + '">🎯 ' + obj + '</span>' : '') + (q.length ? '<br><span style="' + sm + '">' + q.join('<br>') + '</span>' : '') + '<br><span style="' + sm + ';opacity:.8">' + (EX.fl === 2 ? 'Escaleras = bajar · 💡 pista' : 'Puerta azul = al patio · 💡 pista') + '</span>' + close);
+          else exUI(obj ? '🎯 ' + obj.split(/[:(]/)[0].slice(0, 44) + '<br><span style="' + sm + ';opacity:.8">' + stars + '</span>' : head + (q.length ? ' · 📌' : ''));
+          return;
         }
-        const req = EX.step.npcs.filter(n => n.req), pend = req.filter(n => !EX.talked[n.name]).map(n => n.name);
-        const done = req.length - pend.length;
-        const team = storyEngine.season === 2 ? '<br><span style="font-weight:600;font-size:11px;opacity:.9">Confianza: ' + [['brayan', 'Brayan'], ['memo', 'Memo'], ['sibaja', 'Sibaja'], ['corrales', 'Corrales'], ['sebastian', 'Sebastián'], ['amanda', 'Amanda']].map(k => k[1] + ' ♥' + Math.max(0, fl['t_' + k[0]] || 0)).join(' · ') + '</span>' : '';
-        const sch = EX.schAllowed ? '<br><span style="font-weight:600;font-size:11px;opacity:.85">' + (schOpen() ? '🏫 Colegio: entrada al noroeste' : '🔒 Colegio cerrado') + ' · ' + stars + '</span>' : '';
-        const full = '🎯 ' + mobTxt(EX.step.objective) + '<br><span style="font-weight:600">' + EX.step.npcs.map(n => (EX.talked[n.name] ? '✔ ' : (n.req ? '● ' : '○ ')) + n.name).join(' · ') + '</span>' + team + sch;
-        if (!compact) { exUI(full); return; }
-        const shortObj = String(EX.step.objective).split(/[:.]/)[0];
-        if (EX.hudOpen) exUI(full + '<br><span style="font-weight:600;font-size:10px;opacity:.6">Toca para cerrar ▴</span>');
-        else exUI('🎯 ' + shortObj + ' <span style="opacity:.75">(' + done + '/' + req.length + ')</span>' + (pend.length && pend.length <= 2 ? '<br><span style="font-weight:600;font-size:11px">Falta: ' + pend.join(', ') + '</span>' : '') + '<br><span style="font-weight:600;font-size:10px;opacity:.6">Toca para ver más ▾</span>');
-        const hudEl = document.getElementById('ex-hud'); if (hudEl) hudEl.classList.toggle('ex-open', !!EX.hudOpen);
+        const req = EX.step.npcs.filter(n => n.req), pend = req.filter(n => !EX.talked[n.name]).map(n => n.name), done = req.length - pend.length;
+        if (open) {
+          const team = storyEngine.season === 2 ? '<br><span style="' + sm + ';opacity:.9">Confianza: ' + [['brayan', 'Brayan'], ['memo', 'Memo'], ['sibaja', 'Sibaja'], ['corrales', 'Corrales'], ['sebastian', 'Sebastián'], ['amanda', 'Amanda']].map(k => k[1] + ' ♥' + Math.max(0, fl['t_' + k[0]] || 0)).join(' · ') + '</span>' : '';
+          const sch = EX.schAllowed ? '<br><span style="' + sm + ';opacity:.85">' + (schOpen() ? '🏫 Colegio: puerta al noroeste' : '🔒 Colegio cerrado') + ' · ' + stars + '</span>' : '';
+          exUI('🎯 ' + mobTxt(obj || EX.step.objective) + '<br><span style="font-weight:600">' + EX.step.npcs.map(n => (EX.talked[n.name] ? '✔ ' : (n.req ? '● ' : '○ ')) + n.name).join(' · ') + '</span>' + team + sch + close);
+        } else if (obj) exUI('🎯 ' + obj.split(/[:(]/)[0].slice(0, 44));
+        else exUI('🎯 ' + String(EX.step.objective).split(/[:.]/)[0].slice(0, 38) + ' <span style="opacity:.7">(' + done + '/' + req.length + ')</span>');
       }
       function startExplore(step, chapter, flags, done) {
         endExplore(); clearCast(); setBrianSkin(); sfx.init(); applyTheme('patio'); epicPreload();
@@ -12325,7 +12366,7 @@ class StoryUI {
         if (!EX) return; EX.npcs.forEach(n => scene.remove(n.mesh));
         if (EX.schNpcs) { EX.schNpcs.forEach(n => scene.remove(n.mesh)); EX.schItems.forEach(i => scene.remove(i.mesh)); }
         if (schDoorMesh && schDoorMesh.parent) scene.remove(schDoorMesh);
-        (EX.evts || []).forEach(e => scene.remove(e.mesh));
+        (EX.evts || []).forEach(e => scene.remove(e.mesh)); (EX.bcn || []).forEach(m => scene.remove(m));
         if (SCH.group) SCH.group.visible = false; if (SCH2.group) SCH2.group.visible = false;
         if (EX.zone === 'school') schLook(false);
         ['ex-hud', 'ex-prompt', 'ex-joy', 'sch-fade', 'ex-album', 'ex-hintbtn', 'ex-hintbar'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
@@ -12357,7 +12398,7 @@ class StoryUI {
           }
           Object.assign(EX.flags, f || {}); EX.talked[tk] = 1; schAfterDialogue({}); refreshExHud();
           if (mini) { startMini(mini); return; }
-          if (EX.step.npcs.every(p => !p.req || EX.talked[p.name]) && !EX.finishing) {
+          if (EX.step.npcs.every(p => !p.req || EX.talked[p.name]) && !EX.finishing && (!EX.step.need || exCond(EX.step.need, schFlags()))) {
             EX.finishing = true; showEventToast('OBJETIVO CUMPLIDO', 'Continúa la historia', 'Preparando la siguiente escena...', '#15803d', '#fde68a');
             setTimeout(() => { if (!EX) return; if (EX.zone === 'school') schLook(false); const d = EX.done, fl = EX.flags; endExplore(); d(fl); }, 1400);
           }
@@ -12449,13 +12490,13 @@ class StoryUI {
           }, 1300);
         },
         onCreditsStep: (step, chapter, flags, finish) => {
-          if (step.chapterEnd) { storyUI.hideAllOverlays(); const hb = document.getElementById('story-hud-bar'); if (hb) hb.classList.add('story-hidden'); endExplore(); clearCast(); chapterDecisions(() => showChapterEnd(step, chapter, flags, finish)); return; }
+          if (step.chapterEnd) { storyUI.hideAllOverlays(); const hb = document.getElementById('story-hud-bar'); if (hb) hb.classList.add('story-hidden'); endExplore(); clearCast(); showChapterEnd(step, chapter, flags, finish); return; }
           storyUI.hideAllOverlays();
           const hudBar = document.getElementById('story-hud-bar');
           if (hudBar) hudBar.classList.add('story-hidden');
           endExplore(); clearCast(); sfx.playSecretFanfare();
           const mins = Math.max(1, Math.round(storyEngine.playTimeSeconds / 60));
-          chapterDecisions(() => showCredits(mins, () => { finish(); exitStoryModeToMainMenu(); }, step));
+          showCredits(mins, () => { finish(); exitStoryModeToMainMenu(); }, step);
         },
         onStoryComplete: ({ playTimeSeconds }) => {
           storyUI.hideAllOverlays();
@@ -12466,10 +12507,10 @@ class StoryUI {
           try { window.storyProgMarkAll(storyEngine.season === 2 ? 2 : 1); } catch (e) {}
           try { localStorage.removeItem(SAVE_KEY_PREFIX + '0'); } catch (e) {}
           if (storyEngine.season === 2) {
-            chapterDecisions(() => showCredits(mins, () => exitStoryModeToMainMenu(), { title: 'BRIAN', subtitle: 'TEMPORADA 2 · EL EQUIPO', extra: '<div class="cr-role" style="margin-top:2rem">Temporada 2 completada</div><div class="cr-name text-[#eab308]">GRACIAS POR JUGAR</div>' }));
+            showCredits(mins, () => chapterDecisions(() => exitStoryModeToMainMenu()), { title: 'BRIAN', subtitle: 'TEMPORADA 2 · EL EQUIPO', extra: '<div class="cr-role" style="margin-top:2rem">Temporada 2 completada</div><div class="cr-name text-[#eab308]">GRACIAS POR JUGAR</div>' });
           } else {
             if (window.progHook) window.progHook('storyDone');
-            chapterDecisions(() => showS1Ending({ ...storyEngine.flags }, () => showCredits(mins, () => exitStoryModeToMainMenu())));
+            showS1Ending({ ...storyEngine.flags }, () => showCredits(mins, () => chapterDecisions(() => exitStoryModeToMainMenu())));
           }
         }
       });
@@ -13201,7 +13242,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb35';
+      const APP_VER = 's2-fb37';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'

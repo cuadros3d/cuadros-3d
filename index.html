@@ -9288,14 +9288,14 @@ STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"
    ['Brayan',"Mi hermano fue capitán hace dos años. Lo cambiaron a mitad de temporada y nadie le explicó por qué. Yo… no quiero que me pase lo mismo.",[
     ["Eso no te va a pasar mientras yo esté aquí.",{'+t_brayan':2,brayan_brother:1,met_brayan2:1},'Brayan',"No prometa lo que no controla. Pero gracias."],
     ["Gánate el puesto cada día. Así funciona esto.",{brayan_brother:1,met_brayan2:1},'Brayan',"Eso sí lo entiendo."],
-    ["No me cuentes tus problemas. Juega.",{'+t_brayan':-1,met_brayan2:1},'Brayan',"Entendido, entrenador."]],'!met_brayan2'],
+    ["No me cuentes tus problemas. Juega.",{'+t_brayan':-1,met_brayan2:1},'Brayan',"Entendido, entrenador."]],'!met_brayan2',0,0,'hermano'],
    ['Brayan',"Cuando quiera empezar el ejercicio, avíseme.",null,'met_brayan2']]],
   ['Memo',0,-9,[
    ['Memo',"Hoy me desperté con la rodilla como un reloj: sabe exactamente la hora en que va a llover.",null,'!met_memo2'],
    ['Memo',"Ya sé lo que piensas, muchacho. Pero si me siento en la banca, me siento viejo. Déjame sudar con ellos.",[
     ["Haz solo los ejercicios suaves, Memo.",{memo_light:1,'+t_memo':1,met_memo2:1},'Memo',"Suaves. Qué insulto tan bonito. Está bien."],
     ["Hoy entrena completo. Mañana hablamos.",{memo_full:1,met_memo2:1},'Memo',"¡Ahora sí hablas como mi entrenador!"],
-    ["Pasa por la enfermería antes. Es una orden.",{memo_doctor:1,'+t_memo':2,met_memo2:1},'Memo',"Órdenes de un alumno… qué ironía. Voy."]],'!met_memo2'],
+    ["Pasa por la enfermería antes. Es una orden.",{memo_doctor:1,'+t_memo':2,met_memo2:1},'Memo',"Órdenes de un alumno… qué ironía. Voy."]],'!met_memo2',0,0,'rodilla'],
    ['Memo',"Hay cosas que se dicen con un silbato y otras con la mano en el hombro. Practica ambas.",null,'met_memo2']]],
   ['Sibaja',9,-2,[
    ['Sibaja',"¡Entrenador! Ya hice cien voleas. Mi pie está listo… y mi cabeza, más.",null,'!met_sibaja2'],
@@ -9320,7 +9320,7 @@ STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"
     ["Tu rol es otro: ver lo que nadie ve.",{seb_bench:1,met_sebastian2:1},'Sebastián',"…Claro. Alguien tiene que contar la historia."]],'!met_sebastian2'],
    ['Sebastián',"Hablé con Sibaja. Su papá trabaja lejos, ¿no? Si usted quiere, grabo el partido completo y se lo mando apenas llegue a un pueblo con wifi.",[
     ["Hazlo. Significa mucho para él.",{q_sib:2,'+t_sebastian':1,stream_ok:1},'Sebastián',"Entonces va a quedar con la mejor calidad que mi cámara pueda dar."],
-    ["Concéntrate en el equipo, Sebastián.",{'+t_sebastian':-1,q_sib:0},'Sebastián',"Claro. Entiendo."]],'q_sib=1'],
+    ["Concéntrate en el equipo, Sebastián.",{'+t_sebastian':-1,q_sib:0},'Sebastián',"Claro. Entiendo."]],'q_sib=1',0,0,'video'],
    ['Sebastián',"¡Cámara lista! Cuando quiera, entrenador.",null,'met_sebastian2&q_sib!=1']]],
   ['Amanda',12,6,[
    ['Amanda',"Trueno no quiso comer desde ayer. Está nervioso por el equipo. Necesita manzanas, pero la cafetería ya no tiene.",null,'!met_amanda2'],
@@ -9350,7 +9350,7 @@ STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"
   [B,"Decido yo.",[
    ["Sprints de cancha completa, todos juntos.",{drill:'sprint'}],
    ["Voleas y remates, con Sibaja a la cabeza.",{drill:'volea'}],
-   ["Defensa lateral: lanzarse a las pelotas difíciles.",{drill:'defensa'}]]]]),
+   ["Defensa lateral: lanzarse a las pelotas difíciles.",{drill:'defensa'}]],null,0,0,'entreno']]),
  f=>{const who=(f.drill==='sprint')?(f.memo_doctor?'Sibaja':'Memo'):(f.drill==='volea'?'Sibaja':'Brayan');
    const lines=S2_INJ[who](f);lines.push(['Narrador',"Se necesita un reemplazo. Y se necesita ya.",[["Entendido.",{injured:who}]]]);
    return DL('s2c2inj',lines);},
@@ -9361,7 +9361,7 @@ STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"
    ["Papu: lo necesitamos alegre.",{repl:'papu','+t_all':1},'Papu',"¡¿YO?! ¡No se arrepentirá, entrenador! …Bueno, quizá un poco."],
    ["Camila: quiero verla jugar.",{repl:'camila','+t_all':f.camila_hint?1:0},'Camila',"…Entonces voy a dejar que me vea."],
    ["Nacho: es el mejor que tenemos.",{repl:'nacho','+t_brayan':-1},'Nacho',"Mira quién necesita ayuda. No te voy a hacer rogar… pero me lo debes."],
-   ["Karime: nadie conoce mejor el equipo.",{repl:'karime','+t_corrales':1},'Karime',"Nunca he jugado en serio. Pero conozco cada jugada."]]],
+   ["Karime: nadie conoce mejor el equipo.",{repl:'karime','+t_corrales':1},'Karime',"Nunca he jugado en serio. Pero conozco cada jugada."]],null,0,0,'reemplazo'],
   ['Brayan',"Espero que sepa lo que hace, entrenador.",null,'injured!=Brayan'],
   ['Brayan',"Voy a gritar desde la banca. Que conste.",null,'injured=Brayan']]),
  CINE('s2c2b',[S([-12,3,12],[-6,2.6,6],[0,1.4,0],5,"Tres días después, un autobús verde se estacionó junto a la cancha."),
@@ -9404,7 +9404,7 @@ STORY_CHAPTERS_S2.push({id:'final',title:"Capítulo Final: La Gran Final",subtit
   [B,"Antes de salir… quiero decirles algo.",[
    ["«Gánenlo por ustedes, no por la copa.»",{final_speech:'heart','+t_all':1}],
    ["«Sigamos el cuaderno de Corrales. Cada jugada.»",{final_speech:'tactic'}],
-   ["«Hoy los patios no se rinden. Hoy se juega con fuego.»",{final_speech:'fire'}]]]]),
+   ["«Hoy los patios no se rinden. Hoy se juega con fuego.»",{final_speech:'fire'}]],null,0,0,'discurso']]),
  f=>Object.assign(CINE('s2f_a',[S([0,2.2,14],[0,2.4,8],[0,1.6,2],5,"Antes de la última partida, la cancha quedó en silencio."),
    S([0,2,6],[0,2.6,4],[0,1.7,2],5,"Brian miró a su alrededor. Seis historias lo habían traído hasta aquí.")],[[B,0,2]]),{sfx:'playSecretKick'}),
  f=>CINE('s2f_b',[S([0,6,16],[0,4,10],[0,1.5,0],4,"Brian: «¡TO ME, MY PIBES!»"),
@@ -9623,12 +9623,12 @@ const S2_CH5={id:5,title:"Capítulo 5: Semifinal en la nieve",subtitle:"La noche
    ['Sibaja',"Mi papá dice que hoy hay señal en la torre. Quiero ir a llamarlo antes del partido.",[
     ["Te acompaño. Vamos juntos.",{stream_dad:1,'+t_sibaja':2,met_c5d:1},'Sibaja',"…Gracias. Nadie nunca me acompañó."],
     ["Ve tú. Pero vuelve para el calentamiento.",{stream_dad:1,'+t_sibaja':1,met_c5d:1},'Sibaja',"Vuelvo. Lo juro."],
-    ["No hay tiempo. Concéntrate en jugar.",{'+t_sibaja':-2,met_c5d:1},'Sibaja',"Claro. Siempre es «no hay tiempo»."]],'!met_c5d'],
+    ["No hay tiempo. Concéntrate en jugar.",{'+t_sibaja':-2,met_c5d:1},'Sibaja',"Claro. Siempre es «no hay tiempo»."]],'!met_c5d',0,0,'papa'],
    ['Sibaja',"Hoy voy a romper la red. Con permiso de mi papá.",null,'met_c5d']]]);
   if(inj)list.push([inj,12,5,[
    [inj,"Entrenador, quiero jugar. Aunque sea un rato.",[
     ["No arriesgues. Te quiero entero.",{'+t_all':1,['+t_'+KEY[inj]]:2,met_c5e:1},inj,"Eso significa más que cualquier minuto en la cancha."],
-    ["Te necesito. Aguanta un rato.",{push_inj:1,['+t_'+KEY[inj]]:-2,'+t_all':-1,met_c5e:1},inj,"…Lo haré. Pero no me lo pida dos veces."]],'!met_c5e'],
+    ["Te necesito. Aguanta un rato.",{push_inj:1,['+t_'+KEY[inj]]:-2,'+t_all':-1,met_c5e:1},inj,"…Lo haré. Pero no me lo pida dos veces."]],'!met_c5e',0,0,'lesion'],
    [inj,"Aquí estaré, en la banca.",null,'met_c5e']]]);
   if(f.crack&&!f.reconciled){const npc=list.find(n=>n[0]===a);if(npc)npc[3].unshift([a,"No he podido hablar con "+b+". Esto me pesa.",[
     ["Habla con él. Yo los junto.",{reconciled:1,'+t_all':1},a,"…Voy ahora."],
@@ -10680,23 +10680,9 @@ class StoryUI {
               histLog.push({ s: 'Tú', t: choice.label.replace(/[«»]/g, ''), me: true });
               if (choice.flag) collectedFlags[choice.flag.key] = choice.flag.value;
               if (choice.flags) applyFlags(choice.flags);
-              if (node.stat && window.storyVote) {
-                choicesEl.innerHTML = '<div class="dlg-vote"><div class="dv-h">📊 ' + T('Consultando a los demás jugadores…', 'Checking other players…') + '</div></div>';
-                let went = false; const go = () => { if (went) return; went = true; renderNode(choice.next); };
-                const tm = setTimeout(go, 4500);
+              if (node.stat) {
                 try { window.albumDec && window.albumDec(node, idx, null); } catch (e) {}
-                window.storyVote(node.stat, idx, node.choices.length).then(r => {
-                  try { window.albumDec && r && window.albumDec(node, idx, r.counts); } catch (e) {}
-                  if (went) return; clearTimeout(tm);
-                  if (!r) { go(); return; }
-                  const tot = r.counts.reduce((a, b) => a + b, 0) || 1;
-                  choicesEl.innerHTML = '<div class="dlg-vote"><div class="dv-h">📊 ' + T('Lo que eligieron los demás jugadores', 'What other players chose') + ' · ' + tot + '</div>' + node.choices.map((c, j) => {
-                    const p = Math.round(r.counts[j] / tot * 100);
-                    return '<div class="dv-r' + (j === idx ? ' me' : '') + '"><span class="dv-l">' + esc(c.label) + (j === idx ? ' ◀' : '') + '</span><span class="dv-b"><u style="width:' + p + '%"></u></span><b>' + p + '%</b></div>';
-                  }).join('') + '</div>';
-                  const cb = document.createElement('button'); cb.className = 'dlg-choice-btn'; cb.textContent = T('Continuar ▸', 'Continue ▸'); cb.onclick = go; choicesEl.appendChild(cb);
-                });
-                return;
+                try { if (window.storyVote) window.storyVote(node.stat, idx, node.choices.length).then(r => { try { window.albumDec && r && window.albumDec(node, idx, r.counts); } catch (e) {} }).catch(() => {}); } catch (e) {}
               }
               renderNode(choice.next);
             };
@@ -11886,7 +11872,7 @@ class StoryUI {
       }
       window.albumDec = (node, idx, counts) => {
         if (!node || !node.stat) return; let st = {}; try { st = JSON.parse(localStorage.getItem(SNAP_KEY)) || {}; } catch (e) {}
-        const o = st[node.stat] || {}; o.q = String(node.text || '').slice(0, 220); o.o = (node.choices || []).map(c => c.label); o.me = idx; if (counts) o.n = counts; st[node.stat] = o;
+        const o = st[node.stat] || {}; o.q = String(node.text || '').slice(0, 220); o.o = (node.choices || []).map(c => c.label); o.me = idx; if (counts) o.n = counts; else { o.shown = 0; o.s = storyEngine.season || 1; o.c = storyEngine.chapterIndex; delete o.n; } st[node.stat] = o;
         try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); } catch (e) {}
       };
       function albumSummary() { try { const a = albLoad(); return albPct(a) + '% coleccionado'; } catch (e) { return 'Cartas, fotos y decisiones'; } }
@@ -12099,6 +12085,28 @@ class StoryUI {
         const now = performance.now(); const sig = Object.keys(EX.flags).length + '|' + Object.values(EX.flags).reduce((a, v) => a + (Number(v) || 0), 0) + '|' + EX.zone + (EX.fl || 1) + '|' + Object.keys(EX.talked).length + '|' + (EX._act || 0);
         if (EX._sig !== sig) { EX._sig = sig; EX.lastProg = now; return; }
         if (!EX.lastProg) EX.lastProg = now; if (now - EX.lastProg > 100000) { pzShowHint(); }
+      }
+
+
+      // ---------- Pantalla de decisiones al final del capítulo ----------
+      const DEC_SKIP = new Set(['s1c5k1_sesion1', 's1c5k3_extra']);
+      function chapterDecisions(cont) {
+        let st = {}; try { st = JSON.parse(localStorage.getItem(SNAP_KEY)) || {}; } catch (e) {}
+        const season = storyEngine.season || 1;
+        const keys = Object.keys(st).filter(k => st[k].s === season && !st[k].shown && !DEC_SKIP.has(k) && st[k].o && st[k].o.length > 1);
+        if (!keys.length) { cont(); return; }
+        const tmo = (p) => Promise.race([p, new Promise(r => setTimeout(() => r(null), 2500))]);
+        Promise.all(keys.map(k => st[k].n ? null : tmo(window.storyVote ? window.storyVote(k, st[k].me, st[k].o.length) : null).then(r => { if (r) st[k].n = r.counts; }).catch(() => {}))).then(() => {
+          keys.forEach(k => { st[k].shown = 1; }); try { localStorage.setItem(SNAP_KEY, JSON.stringify(st)); } catch (e) {}
+          const esc = (t) => String(t || '').replace(/</g, '&lt;');
+          const o = document.createElement('div'); o.id = 'dec-screen'; o.style.cssText = 'position:fixed;inset:0;z-index:9300;background:rgba(10,10,20,.9);display:flex;align-items:center;justify-content:center;padding:10px;font-family:Inter,sans-serif;overflow:auto';
+          const cards = keys.map(k => { const d = st[k], tot = (d.n || []).reduce((a, b) => a + b, 0), p = tot ? Math.round((d.n[d.me] || 0) / tot * 100) : null;
+            const head = p == null ? 'Tu decisión:' : (p >= 50 ? 'Tú y el ' + p + '% de los jugadores eligieron:' : 'Elegiste distinto: solo el ' + p + '% de los jugadores eligió:');
+            const bars = p == null ? '' : d.o.map((l, j) => { const q = Math.round((d.n[j] || 0) / tot * 100); return '<div style="font-size:11px;margin-top:5px;' + (j === d.me ? 'font-weight:800' : 'opacity:.7') + '">' + esc(l) + '<div style="height:7px;background:#e4e4e7;margin-top:2px"><div style="height:100%;width:' + q + '%;background:' + (j === d.me ? '#7c3aed' : '#a1a1aa') + '"></div></div><span style="float:right;margin-top:-16px">' + q + '%</span></div>'; }).join('');
+            return '<div style="background:#fff;border:3px solid #18181b;padding:10px;margin-top:10px;text-align:left"><div style="font:800 13px Inter;color:#7c3aed">' + head + '</div><div style="font:700 14px Inter;margin-top:3px">«' + esc(d.o[d.me]) + '»</div>' + bars + '</div>'; }).join('');
+          o.innerHTML = '<div style="background:#f5f2eb;border:4px solid #18181b;box-shadow:6px 6px 0 #18181b;width:min(94vw,520px);padding:14px;text-align:center"><div style="font:700 10px monospace;letter-spacing:2px;color:#ea580c">DECISIONES DEL CAPÍTULO</div><b style="font:800 20px Inter">Así decidiste</b>' + cards + '<button id="dec-ok" style="margin-top:14px;width:100%;font:800 15px Inter;padding:10px;border:3px solid #18181b;background:#eab308;cursor:pointer">Continuar ▸</button></div>';
+          document.body.appendChild(o); o.querySelector('#dec-ok').onclick = () => { o.remove(); cont(); };
+        });
       }
 
       function schOpen() { try { return !(storyEngine.season === 1 && EX && EX.chapter && EX.chapter.id === 4); } catch (e) { return true; } }
@@ -12441,13 +12449,13 @@ class StoryUI {
           }, 1300);
         },
         onCreditsStep: (step, chapter, flags, finish) => {
-          if (step.chapterEnd) { storyUI.hideAllOverlays(); const hb = document.getElementById('story-hud-bar'); if (hb) hb.classList.add('story-hidden'); endExplore(); clearCast(); showChapterEnd(step, chapter, flags, finish); return; }
+          if (step.chapterEnd) { storyUI.hideAllOverlays(); const hb = document.getElementById('story-hud-bar'); if (hb) hb.classList.add('story-hidden'); endExplore(); clearCast(); chapterDecisions(() => showChapterEnd(step, chapter, flags, finish)); return; }
           storyUI.hideAllOverlays();
           const hudBar = document.getElementById('story-hud-bar');
           if (hudBar) hudBar.classList.add('story-hidden');
           endExplore(); clearCast(); sfx.playSecretFanfare();
           const mins = Math.max(1, Math.round(storyEngine.playTimeSeconds / 60));
-          showCredits(mins, () => { finish(); exitStoryModeToMainMenu(); }, step);
+          chapterDecisions(() => showCredits(mins, () => { finish(); exitStoryModeToMainMenu(); }, step));
         },
         onStoryComplete: ({ playTimeSeconds }) => {
           storyUI.hideAllOverlays();
@@ -12458,10 +12466,10 @@ class StoryUI {
           try { window.storyProgMarkAll(storyEngine.season === 2 ? 2 : 1); } catch (e) {}
           try { localStorage.removeItem(SAVE_KEY_PREFIX + '0'); } catch (e) {}
           if (storyEngine.season === 2) {
-            showCredits(mins, () => exitStoryModeToMainMenu(), { title: 'BRIAN', subtitle: 'TEMPORADA 2 · EL EQUIPO', extra: '<div class="cr-role" style="margin-top:2rem">Temporada 2 completada</div><div class="cr-name text-[#eab308]">GRACIAS POR JUGAR</div>' });
+            chapterDecisions(() => showCredits(mins, () => exitStoryModeToMainMenu(), { title: 'BRIAN', subtitle: 'TEMPORADA 2 · EL EQUIPO', extra: '<div class="cr-role" style="margin-top:2rem">Temporada 2 completada</div><div class="cr-name text-[#eab308]">GRACIAS POR JUGAR</div>' }));
           } else {
             if (window.progHook) window.progHook('storyDone');
-            showS1Ending({ ...storyEngine.flags }, () => showCredits(mins, () => exitStoryModeToMainMenu()));
+            chapterDecisions(() => showS1Ending({ ...storyEngine.flags }, () => showCredits(mins, () => exitStoryModeToMainMenu())));
           }
         }
       });
@@ -13193,7 +13201,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb33';
+      const APP_VER = 's2-fb35';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'

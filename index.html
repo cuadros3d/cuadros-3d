@@ -76,6 +76,7 @@
     .chat-scroll::-webkit-scrollbar { width: 5px; }
     .chat-scroll::-webkit-scrollbar-thumb { background: #eab308; }
 
+    #btn-touch-toggle, #btn-reset-match { display: none !important; }
     /* Controles táctiles multiplataforma (Móvil / Tablet) */
     #mobile-controls-layer {
       touch-action: none;
@@ -1824,12 +1825,12 @@
       const canvas = document.getElementById('game-canvas');
       const IS_MOBILE_DEVICE = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && Math.min(screen.width, screen.height) <= 900;
       const PERF_MODE = (userSettings.perf && userSettings.perf !== 'auto') ? userSettings.perf : (IS_MOBILE_DEVICE ? 'balanced' : 'high');
-      const PERF = ({ high: { dpr: 1.5, shadows: true, aa: true, fps: 0 }, balanced: { dpr: 1.35, shadows: false, aa: true, fps: 0 }, saver: { dpr: 1, shadows: false, aa: false, fps: 30 } })[PERF_MODE] || { dpr: 1.5, shadows: true, aa: true, fps: 0 };
+      const PERF = ({ high: { dpr: 2, shadows: true, aa: true, fps: 0 }, balanced: { dpr: 1.75, shadows: true, aa: true, fps: 0 }, saver: { dpr: 1.25, shadows: false, aa: false, fps: 30 } })[PERF_MODE] || { dpr: 2, shadows: true, aa: true, fps: 0 };
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: PERF.aa, powerPreference: PERF_MODE === 'high' ? 'high-performance' : 'low-power' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PERF.dpr));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.shadowMap.enabled = PERF.shadows;
-      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.shadowMap.type = PERF_MODE === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x4ea8de);
@@ -1844,8 +1845,8 @@
       const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
       sunLight.position.set(26, 44, 22);
       sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 1024;
-      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.mapSize.width = PERF_MODE === 'high' ? 2048 : 1024;
+      sunLight.shadow.mapSize.height = PERF_MODE === 'high' ? 2048 : 1024;
       sunLight.shadow.camera.near = 5;
       sunLight.shadow.camera.far = 120;
       const dShadow = 34;
@@ -13242,7 +13243,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb37';
+      const APP_VER = 's2-fb40';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -13394,10 +13395,14 @@ class StoryUI {
           data: JSON.stringify({ prog, style: userSettings.style || {}, avatar: userSettings.avatar || {}, touchLayout: userSettings.touchLayout || null }) };
       }
       let cloudTimer = null;
+      const BAK_KEY = 'cuadros3d_prog_bak';
+      function progBackup(why) { try { if (!hasProgress()) return; const b = JSON.parse(localStorage.getItem(BAK_KEY) || '[]'); if (why === 'inicio' && b[0] && Date.now() - b[0].ts < 6 * 3600e3) return; if (b.length >= 4) { let m = 0; b.forEach((x, i) => { if ((x.xp || 0) <= (b[m].xp || 0) && i !== 0) m = i; }); b.splice(b.length - 1, 1); } b.unshift({ ts: Date.now(), why, xp: prog.xp, own: Object.keys(prog.own || {}).length, prog, style: userSettings.style || {}, avatar: userSettings.avatar || {} }); localStorage.setItem(BAK_KEY, JSON.stringify(b.slice(0, 4))); } catch (e) {} }
+      progBackup('inicio');
       window.cloudDirty = () => { if (!FB.user || FB.syncing) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(() => cloudUpload().catch(() => {}), 15000); };
       async function cloudUpload() {
         if (!FB.user) return false;
         const pl = cloudPayload();
+        try { const old = (await FB.db.ref('users/' + FB.user.uid + '/save').once('value')).val(); if (old && old.ts !== pl.ts) { let od = null; try { od = JSON.parse(old.data); } catch (e) {} const oOwn = od && od.prog && od.prog.own ? Object.keys(od.prog.own).length : 0; if ((old.xp || 0) > pl.xp || oOwn > Object.keys(prog.own || {}).length) await FB.db.ref('users/' + FB.user.uid + '/save_bak').set(old); } } catch (e) {}
         await FB.db.ref('users/' + FB.user.uid + '/save').set(pl);
         prog.cloud = { uid: FB.user.uid, ts: pl.ts };
         try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {}
@@ -13422,6 +13427,7 @@ class StoryUI {
         return out;
       }
       function applyCloudData(cd, cloudTs) {
+        progBackup('antes de usar la nube');
         prog = { ...progDefault(), ...cd.prog, c: { ...progDefault().c, ...(cd.prog.c || {}) } };
         prog.cloud = { uid: FB.user.uid, ts: cloudTs };
         if (cd.style) userSettings.style = cd.style;
@@ -13485,6 +13491,7 @@ class StoryUI {
             <div class="font-mono-tech text-[10px] text-zinc-700 mb-2">☁️ ${FB.syncing ? T('Sincronizando…', 'Syncing…') : (FB.lastSync ? T('Guardado a las ', 'Saved at ') + new Date(FB.lastSync).toLocaleTimeString() : T('Listo para sincronizar', 'Ready to sync'))}</div>
             <button id="acct-sync" class="arcade-btn bg-[#16a34a] text-white w-full py-2 font-sport font-extrabold cursor-pointer">${T('Sincronizar ahora', 'Sync now')}</button>
             <button id="acct-out" class="arcade-btn bg-white w-full mt-2 py-2 font-sport font-extrabold cursor-pointer">${T('Cerrar sesión', 'Sign out')}</button>
+            <button id="acct-rec" class="arcade-btn bg-[#fde68a] w-full mt-2 py-2 font-sport font-extrabold text-xs cursor-pointer">🛟 ${T('Recuperar copia de seguridad', 'Restore a backup')}</button>
             <button id="acct-del" class="w-full mt-3 py-1.5 border-2 border-red-700 text-red-700 font-sport font-extrabold text-xs cursor-pointer">${confirmDel ? T('⚠ TOCA DE NUEVO PARA BORRAR', '⚠ TAP AGAIN TO DELETE') : T('Borrar mis datos de la nube', 'Delete my cloud data')}</button>`;
           o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-6">
             <div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-3"><div class="font-display text-3xl leading-none">${T('CUENTA Y NUBE', 'ACCOUNT & CLOUD')}</div><button id="acct-close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold px-3 py-1 text-sm cursor-pointer">✕</button></div>
@@ -13498,6 +13505,7 @@ class StoryUI {
             if (e.target.closest('#acct-in')) { msg = ''; await fbSignIn(); }
             else if (e.target.closest('#acct-sync')) { msg = ''; await cloudSync(true); if (FB.err) msg = FB.err; }
             else if (e.target.closest('#acct-out')) { await fbSignOut(); }
+            else if (e.target.closest('#acct-rec')) { o.remove(); window.__acctDraw = null; await cloudRecover(); return; }
             else if (e.target.closest('#acct-del')) {
               if (!confirmDel) { confirmDel = true; draw(); return; }
               if (window.socWipe) { try { await window.socWipe(); } catch (e) {} }
@@ -13510,7 +13518,15 @@ class StoryUI {
         draw();
         if (fbConfigured() && !FB.ready) fbInit().then(draw).catch(err => { msg = fbErrText(err); draw(); });
       }
-      const fbSignOut = async () => { try { if (window.socBeforeSignOut) await window.socBeforeSignOut(); } catch (e) {} return FB.auth ? FB.auth.signOut() : Promise.resolve(); };
+      async function cloudRecover() {
+        const opts = [];
+        try { JSON.parse(localStorage.getItem(BAK_KEY) || '[]').forEach((b, i) => opts.push({ t: 'En este dispositivo · ' + new Date(b.ts).toLocaleString() + ' (' + b.why + ')', xp: b.xp, own: b.own, get: async () => ({ prog: b.prog, style: b.style, avatar: b.avatar }) })); } catch (e) {}
+        try { if (FB.user) { const v = (await FB.db.ref('users/' + FB.user.uid + '/save_bak').once('value')).val(); if (v) { const d = JSON.parse(v.data); opts.push({ t: 'Copia anterior de la nube · ' + new Date(v.ts).toLocaleString(), xp: v.xp, own: Object.keys((d.prog && d.prog.own) || {}).length, get: async () => d }); } } } catch (e) {}
+        const o = progOverlay('rec-overlay');
+        o.innerHTML = '<div class="chalk-card max-w-md mx-auto p-4 mt-8"><div class="font-display text-2xl leading-none">🛟 COPIAS DE SEGURIDAD</div><p class="font-sport font-semibold text-sm mt-2">' + (opts.length ? 'Elige una para restaurar. Se combina con lo que tienes ahora, sin borrar nada.' : 'No hay copias guardadas todavía.') + '</p>' + opts.map((x, i) => '<button data-i="' + i + '" class="arcade-btn bg-white w-full mt-2 py-2 px-2 font-sport font-bold text-xs text-left cursor-pointer">' + x.t + '<br><span class="font-mono-tech">' + x.xp + ' XP · ' + x.own + ' objetos</span></button>').join('') + '<button data-i="x" class="arcade-btn bg-[#18181b] text-[#f5f2eb] w-full mt-3 py-2 font-sport font-extrabold cursor-pointer">Cerrar</button></div>';
+        o.addEventListener('click', async e => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'x') { o.remove(); return; } o.remove(); try { const d = await opts[+b.dataset.i].get(); progBackup('antes de restaurar'); prog = mergeProg(prog, { ...progDefault(), ...d.prog, c: { ...progDefault().c, ...((d.prog && d.prog.c) || {}) } }); if (d.style) userSettings.style = d.style; if (d.avatar) userSettings.avatar = Object.assign(userSettings.avatar || {}, d.avatar); saveSettings(); progSave(); if (FB.user) await cloudUpload().catch(() => {}); progPill('🛟 Copia restaurada'); setTimeout(() => location.reload(), 600); } catch (err) { progPill('🛟 ' + fbErrText(err)); } });
+      }
+      const fbSignOut = async () => { try { if (FB.user && hasProgress()) await cloudUpload(); } catch (e) {} try { if (window.socBeforeSignOut) await window.socBeforeSignOut(); } catch (e) {} return FB.auth ? FB.auth.signOut() : Promise.resolve(); };
 
       // ---------- Reportes e ideas ----------
       function openFeedback() {
@@ -14512,12 +14528,18 @@ class StoryUI {
         el.querySelector('#spec-exit').onclick = () => { mp.spec = false; el.remove(); const ov = document.getElementById('champion-overlay'); if (ov) ov.classList.add('hidden'); cleanupMultiplayer(); setScreenState('MAIN_MENU'); };
       };
 
+      let adaptEma = 0, adaptN = 0;
       function animate(now) {
         requestAnimationFrame(animate);
         const capFps = PERF.fps || ((game.screenState === 'MAIN_MENU' || game.screenState === 'SPLASH' || game.screenState === 'TUTORIAL') ? 30 : 60);
-        if (capFps && (now - lastFrameTime) < (1000 / capFps) - 4) return;
+        if (capFps && (now - lastFrameTime) < (1000 / capFps) - 6) return;
         const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
+        // resolución dinámica: si va lento de verdad, baja la resolución poco a poco (nunca bajo 1.25)
+        if (game.screenState !== 'MAIN_MENU' && game.screenState !== 'SPLASH' && !document.hidden) {
+          adaptEma = adaptEma ? adaptEma * 0.95 + rawDt * 0.05 : rawDt;
+          if (++adaptN > 150 && adaptEma > 1 / 38) { adaptN = 0; const cur = renderer.getPixelRatio(); if (cur > 1.3) { renderer.setPixelRatio(Math.max(1.25, cur - 0.25)); renderer.setSize(window.innerWidth, window.innerHeight); adaptEma = 0; } }
+        }
         const isStoryPaused = (typeof storyEngine !== 'undefined' && storyEngine.state === 'PAUSED');
         const dt = isStoryPaused ? 0 : rawDt;
         const timeSec = now * 0.001;

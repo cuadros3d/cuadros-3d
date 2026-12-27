@@ -9238,6 +9238,7 @@ const s2Epilogue=f=>{const w=!f.lost_match_s2fm,r=[];
  r.push((f.t_corrales||0)>=3?"Corrales dejó de esconderse detrás del cuaderno. Ahora lo lee en voz alta.":"Corrales anotó cada detalle de este año. Algún día lo va a publicar.");
  r.push((f.t_sebastian||0)>=3?"Sebastián convirtió el torneo en un documental. Nadie lo ve más a él que a su cámara… y a él ya no le importa.":"Sebastián guardó sus videos en una carpeta que se llama «Por si acaso».");
  r.push((f.t_brayan||0)>=3?"Brayan es el capitán que siempre quiso ser: de los que esperan al último.":"Brayan sigue demostrando que su hermano también tenía razón.");
+ if((f.pz_n||0)>=4)r.push("El colegio todavía habla del entrenador que abrió cada candado, cada caja y cada secreto. En la azotea hay una placa con una llave dibujada.");
  if((f.s2_favors||0)>=4)r.push("En el colegio todavía cuentan que el entrenador nunca dijo que no a un favor. La biblioteca ahora tiene una placa con su nombre.");
  if(f.push_inj)r.push((f.injured||'Alguien')+" volvió a jugar antes de tiempo. La recuperación fue larga, y a veces todavía duele recordar quién lo pidió.");
  const jf=f.jax_fate;if(jf==='expelled')r.push("Jax nunca volvió al patio. Dicen que ahora entrena a un equipo infantil en otro pueblo.");else if(jf==='forgiven')r.push("Jax se unió al cuerpo técnico. Sigue usando gafas oscuras, pero ahora mira de frente.");else if(jf==='double')r.push("Jax sigue siendo agente doble. Nadie sabe de qué lado está… ni él.");else if(jf==='ignored')r.push("Jax desapareció después de la Copa, y con él, varias libretas.");
@@ -11566,22 +11567,24 @@ class StoryUI {
        {id:'planta3',k:'water',fl:2,x:-7.0,z:-43.0,verb:'Regar',show:'_s=2&sq_plantas=1',inc:'riego_n',need:3,then:{sq_plantas:2},msg:'Regaste una maceta 💧'},
        {id:'star6',k:'star',fl:2,x:-15.2,z:-15.2,show:'',get:{star_6:1},msg:'⭐ Estrella secreta (biblioteca)'},
        {id:'star7',k:'star',fl:2,x:14.0,z:-15.5,show:'',get:{star_7:1},msg:'⭐ Estrella secreta (laboratorio)'},
-       {id:'star8',k:'star',fl:2,x:8.6,z:-45.8,show:'',get:{star_8:1},msg:'⭐ Estrella secreta (azotea)'}
+       {id:'star8',k:'star',fl:2,x:8.6,z:-45.8,show:'',get:{star_8:1},msg:'⭐ Estrella secreta (azotea)'},
+       {id:'llaveaz',k:'key',fl:2,x:6.6,z:1.6,show:'_s=2&pz_labsw&!pz_azotea',get:{},msg:'Encontraste la llave de la azotea 🔑'},
+       {id:'notabano',k:'note',fl:1,x:13.3,z:-8.6,show:'_s=1&pz_bano',get:{pz_bano_nota:1},msg:'Una nota vieja: «Torneo de Cuadros, final. M. + B. = campeones. No se lo cuentes a nadie»'}
       ];
       const SCH_SIGNS = [
        {id:'stairs',x:0,z:-31.0,r:2.2,t:'Escaleras',s:1,lines:['Las escaleras al segundo piso están cerradas con una cinta: «SEGUNDO PISO — PRÓXIMAMENTE. Biblioteca, laboratorio y azotea. Se abre en la Temporada 2».',[B,"Algún día subiré. Por ahora, bastante tengo con el patio."]]},
        {id:'plano',x:1.4,z:-3.0,r:1.7,t:'Plano de evacuación',lines:['«Usted está aquí.»',[B,"Yo también estoy aquí. Gracias por la confirmación."]]},
        {id:'maq',x:12.9,z:-8.2,r:1.7,t:'Máquina expendedora',lines:['La máquina de jugos zumba como un gato satisfecho. Tiene un cartel: «Solo hoy: dos por uno… en teoría».',[B,"En práctica no tengo monedas."]]},
-       {id:'trofeo',x:-14.2,z:13.5,r:2.0,t:'Vitrina de trofeos',lines:['Vitrina: «Torneo de Cuadros del Patio, hace más de veinte años. Campeón: M.». El apellido está borroso, pero hay una foto: un muchacho levantando la pelota con las dos manos.',[B,"…Esa sonrisa la conozco."]]},
-       {id:'pizarra',x:-14.4,z:-13.4,r:1.9,t:'Pizarra del aula 1',lines:['La pizarra dice: «¿Cuántas vidas tiene un cuadro? Respuesta: las que uno se atreva a perder.»']},
-       {id:'menu',x:-9.5,z:-5.0,r:2.0,t:'Menú del comedor',lines:['Menú de hoy: gallo pinto, burrito de pinto, huevo y jugo. Debajo, con letra chueca: «Sin quejas. — Chepe».']},
+       {id:'trofeo',x:-14.2,z:13.5,r:2.0,t:'Vitrina de trofeos',lines:['Vitrina: «Torneo de Cuadros del Patio, hace más de veinte años. Campeón: M.». El apellido está borroso, pero hay una foto: un muchacho levantando la pelota con las dos manos.',[B,"…Esa sonrisa la conozco."],'Una etiqueta al pie: «Casillero dorado, 3.er dígito: 4».'],get:{clue_l3:1}},
+       {id:'pizarra',x:-14.4,z:-13.4,r:1.9,t:'Pizarra del aula 1',lines:['La pizarra dice: «¿Cuántas vidas tiene un cuadro? Respuesta: las que uno se atreva a perder.»','En la esquina, a lápiz: «Casillero dorado, 1.er dígito: 2».'],get:{clue_l1:1}},
+       {id:'menu',x:-9.5,z:-5.0,r:2.0,t:'Menú del comedor',lines:['Menú de hoy: gallo pinto, burrito de pinto, huevo y jugo. Debajo, con letra chueca: «Sin quejas. — Chepe».','Al reverso, pegado con cinta: «Casillero dorado, 2.º dígito: 1».'],get:{clue_l2:1}},
        {id:'escenario',x:9.2,z:-31.0,r:2.2,t:'Escenario',lines:['Alguien dejó un micrófono sobre el escenario.',[B,"Probando, probando… Mejor lo dejo, que luego me toca cantar."]]},
        {id:'banoA',x:8.7,z:-5.0,r:1.8,t:'Baño de niños',lines:['El baño de niños huele a limón y a recreo. Hay un cartel: «Lávese las manos. Sí, usted».',[B,"Mensaje recibido."]]},
        {id:'banoB',x:13.3,z:-5.0,r:1.8,t:'Baño de niñas',lines:['Un cartel pegado en el espejo dice: «El patio se gana con calma, no con gritos».']},
        {id:'canchita',x:-3.6,z:21.0,r:2.2,t:'Cartel de la canchita',lines:['«CANCHITA DEL COLEGIO. Hoy: SACA PORTERO. Un tiro, un portero, tres vidas. Se juega con respeto».']},
- {id:'bibl',fl:2,x:-5.0,z:-0.5,r:1.9,t:'Mostrador de la biblioteca',lines:['Un cartel: «SILENCIO. Aquí se presta de todo, menos la paciencia de Miss Olga».',[B,"Entendido. Ni respiro."]]},
- {id:'pizlab',fl:2,x:13.8,z:-9.7,r:1.9,t:'Pizarra del laboratorio',lines:['La pizarra: «E = mc²», «F = m·a» y, en una esquina, con otra letra: «la pelota siempre sube… luego baja».']},
- {id:'tele',fl:2,x:0,z:-43.0,r:2.0,t:'Telescopio',lines:['Desde la azotea se ve todo el patio, como un tablero. Brian reconoce el cuadro donde empezó todo.',[B,"Tan pequeño… y tan grande al mismo tiempo."]]}
+ {id:'bibl',fl:2,x:-5.0,z:-0.5,r:1.9,t:'Mostrador de la biblioteca',lines:['Un cartel: «SILENCIO. Aquí se presta de todo, menos la paciencia de Miss Olga».',[B,"Entendido. Ni respiro."],'Pegado bajo el mostrador: «Caja fuerte, 1.er dígito: 7».'],get:{clue_s1:1}},
+ {id:'pizlab',fl:2,x:13.8,z:-9.7,r:1.9,t:'Pizarra del laboratorio',lines:['La pizarra: «E = mc²», «F = m·a» y, en una esquina, con otra letra: «la pelota siempre sube… luego baja».','Una nota pegada: «Botones del piso del laboratorio: primero el AZUL, luego el ROJO y al final el VERDE».','Abajo, en un rincón: «Caja fuerte, 2.º dígito: 3».'],get:{clue_s2:1,clue_lab:1}},
+ {id:'tele',fl:2,x:0,z:-43.0,r:2.0,t:'Telescopio',lines:['Desde la azotea se ve todo el patio, como un tablero. Brian reconoce el cuadro donde empezó todo.',[B,"Tan pequeño… y tan grande al mismo tiempo."],'En la base del telescopio, grabado: «Caja fuerte, 3.er dígito: 9».'],get:{clue_s3:1}}
       ];
       const sd=(n,L)=>DL('sch_'+n.replace(/[^A-Za-z0-9]/g,''),L);
       const NPCS_SCH = [
@@ -11620,6 +11623,7 @@ class StoryUI {
           ["Gracias por traerme hasta aquí, Memo.",{sch_memo:1,'+s1t_memo':1,'+sty_heart':1},'Memo',"No me des las gracias. Dámelas ganando."]],'!sch_memo'],
         ['Memo',"Ve a recorrer el colegio. Un jugador que no conoce su casa no sabe defenderla.",null,'sch_memo']])},
        {n:'Papu',x:11.0,z:-14.2,show:'_s=1',face:-1.5,dlg:sd('papu',[
+        ['Papu',"¿La púa de Mauro? Ah, sí: me la dieron por una libreta. Pero Karime la quiere de vuelta… dile que me debe un mango.",[["Se lo digo.",{tru:3}]],'tru=2'],
         ['Papu',"¡Shhh! ¿Me seguiste? Estoy escondiendo mangos. Los de afuera son del recreo; estos son «de reserva».",null,'!sq_mangos'],
         ['Papu',"Pero me da pereza buscarlos: se me perdieron tres por el colegio. ¿Me los traes? Te doy comisión.",[
           ["Los traigo.",{sq_mangos:1},'Papu',"¡Eres un genio! Uno en el comedor, otro en el aula 2 y otro por la sala de expresión. No pregunto cómo llegaron ahí."],
@@ -11633,6 +11637,8 @@ class StoryUI {
           ["Mejor después.",{},'Dylan',"Te espero."]],'!chal_dylan'],
         ['Dylan',"Buen partido. Si algún día me preguntan quién me presionó de verdad, diré tu nombre.",null,'chal_dylan']])},
        {n:'Mauro',x:7.6,z:-29.8,show:'_s=1&_c>=3',face:0.2,dlg:sd('mauro',[
+        ['Mauro',"Hermano, otra cosa: perdí la púa de mi guitarra. Se la presté a Karime… o a Papu. Si me ayudas, te doy la llave del baño que me dejó el conserje.",[["Voy con Karime.",{tru:1}],["Luego, Mauro.",{}]],'!tru&sq_partitura=3&_c>=3'],
+        ['Mauro',"¡Mi púa! Gracias, hermano. Aquí está la llave del baño de niñas. Dicen que ahí quedó algo del torneo de hace años.",[["Gracias, Mauro.",{tru:5,tr_key:1}]],'tru=4'],
         ['Mauro',"Hermano, ensayaba para el acto del colegio, pero perdí la partitura. Creo que la dejé en el aula 1, en el escritorio del profe.",null,'!sq_partitura'],
         ['Mauro',"¿Me la traes? Con este afro no se me pega nada en la cabeza.",[["Te la traigo.",{sq_partitura:1},'Mauro',"¡Gracias, hermano! Te toco algo en agradecimiento."],["Después, Mauro.",{},'Mauro',"Cuando quieras. Yo sigo ensayando."]],'!sq_partitura'],
         ['Mauro',"Aula 1, escritorio del profe. Ahí está, seguro.",null,'sq_partitura=1'],
@@ -11649,6 +11655,8 @@ class StoryUI {
         ['Miss Olga',"La encontraste. Ahora a devolverla. Los objetos perdidos no devuelven nada por sí solos.",null,'sq_calc=2'],
         ['Miss Olga',"Newton me escribió un correo agradecido. Con tres decimales. Eso es afecto, en su idioma.",null,'sq_calc=3']])},
        {n:'Karime',x:-9.0,z:-25.2,show:'_s=1&_c>=2&_c<6',face:-1.4,dlg:sd('karime',[
+        ['Karime',"¿La púa de Mauro? Sí, la tuve. Se la cambié a Papu por una libreta. Pregúntale a él.",[["Voy con Papu.",{tru:2}]],'tru=1'],
+        ['Karime',"¡Esa libreta! Toma la púa: estaba en mi estuche. Llévasela a Mauro.",[["A Mauro.",{tru:4}]],'tru=3'],
         ['Karime',"Repasando. En el aula 2 siempre hay silencio… menos cuando entra Papu.",null,'!sch_kar'],
         ['Karime',"Te cronometré las vueltas de ayer: llevas cuarenta segundos menos. No digas nada, pero me da orgullo.",[["Gracias por medirme, Karime.",{sch_kar:1,'+s1t_karime':1}]],'!sch_kar'],
         ['Karime',"Sigue así. Los números no mienten, pero a veces consuelan.",null,'sch_kar']])},
@@ -11665,9 +11673,13 @@ class StoryUI {
           ["Creo que es un gran jugador. Nada más.",{sch_nac:1,'+s1t_nacho':1},'Nacho',"Entonces es humano. Y a los humanos se les gana."],
           ["Creo que le tiene miedo a perder.",{sch_nac:1,'+s1t_nacho':1,'+sty_wit':1},'Nacho',"…Esa respuesta me gustó."]],'!sch_nac'],
         ['Nacho',"Entrénate. Yo ya me fui a casa en mi cabeza.",null,'sch_nac']])},
-       {n:'Sebastián',x:7.6,z:-29.8,show:'_s=2',face:0.2,dlg:sd('seb2',[['Sebastián',"Entrenador, lo esperaba. Armamos el «Quiz Musical» de la radio del colegio: Memo, Sibaja, yo… y usted. Suena una melodía en 8 bits y hay que adivinar cuál es.",[["¡A jugar!",{__mini:'quiz'},'Sebastián',"¡Micrófono encendido!"],["Luego.",{},'Sebastián',"El micrófono no se va a ir."]]]])},
- {n:'Memo',x:4.4,z:-28.6,show:'_s=2',face:-0.3,dlg:sd('memo2',[['Memo',"Aquí ensayamos el quiz de la radio. Yo pongo la guitarra… y la nostalgia. Cuidado con las canciones viejas: me las sé todas."]])},
+       {n:'Sebastián',x:7.6,z:-29.8,show:'_s=2',face:0.2,dlg:sd('seb2',[
+  ['Sebastián',"¿El cuaderno de Corrales? Lo usé de apoyo para la cámara. Se lo dejé a Sibaja para que anotara sus tiros.",[["Voy con Sibaja.",{cad:2}]],'cad=1'],['Sebastián',"Entrenador, lo esperaba. Armamos el «Quiz Musical» de la radio del colegio: Memo, Sibaja, yo… y usted. Suena una melodía en 8 bits y hay que adivinar cuál es.",[["¡A jugar!",{__mini:'quiz'},'Sebastián',"¡Micrófono encendido!"],["Luego.",{},'Sebastián',"El micrófono no se va a ir."]]]])},
+ {n:'Memo',x:4.4,z:-28.6,show:'_s=2',face:-0.3,dlg:sd('memo2',[
+  ['Memo',"Ese cuaderno tiene más sabiduría que muchos libros. Llévaselo a Corrales, y no se lo prestes a nadie más.",[["Se lo llevo.",{cad:4}]],'cad=3'],
+  ['Memo',"¿Ves esos botones del piso frente al escenario? Son del himno del colegio: primero SOL, luego DO y al final MI. Píselos en ese orden y pasa algo bonito.",[["Anotado.",{clue_stage:1}]],'!clue_stage'],['Memo',"Aquí ensayamos el quiz de la radio. Yo pongo la guitarra… y la nostalgia. Cuidado con las canciones viejas: me las sé todas."]])},
  {n:'Sibaja',x:11.0,z:-28.4,show:'_s=2',face:0.4,dlg:sd('sib2',[
+  ['Sibaja',"…Sí, lo tenía. Se lo di a Memo para que me explicara las jugadas. Está aquí, en la sala.",[["Voy con Memo.",{cad:3}]],'cad=2'],
   ['Sibaja',"Entrenador. Perdí mi silbato… el de mi papá. Creo que lo dejé en la biblioteca, en el segundo piso, cuando estudiaba.",[["Voy por él.",{sq_silbato:1},'Sibaja',"No se lo diga a nadie… pero me importa mucho."],["Luego.",{},'Sibaja',"Aquí estaré."]],'!sq_silbato'],
   ['Sibaja',"Biblioteca, segundo piso. Por la zona de las mesas.",null,'sq_silbato=1'],
   ['Sibaja',"…Gracias. En serio. Esto no se me olvida.",[["Para eso estamos.",{sq_silbato:3},'Sibaja',"Cuando quiera, le presto el silbato. A veces ayuda a callar la cabeza."]],'sq_silbato=2'],
@@ -11688,7 +11700,9 @@ class StoryUI {
   ['Amanda',"Tres macetas, contra la baranda del oeste.",null,'sq_plantas=1'],
   ['Amanda',"¡Se les nota la sonrisa! En la finca decimos que lo que se riega, vuelve.",[["De nada, Amanda.",{sq_plantas:3},'Amanda',"Desde aquí se ve todo el patio. Y se oye el viento."]],'sq_plantas=2'],
   ['Amanda',"Desde aquí se ve todo el patio. Cuando no hay nadie, se oye el viento.",null,'sq_plantas=3']])},
-       {n:'Corrales',x:-9.0,z:-25.2,show:'_s=2',face:-1.4,dlg:sd('corr',[['Corrales',"Aquí las baldosas forman un patrón de 3,7 %. No sé de qué, pero me tranquiliza."]])},
+       {n:'Corrales',x:-9.0,z:-25.2,show:'_s=2',face:-1.4,dlg:sd('corr',[
+  ['Corrales',"Entrenador, mi cuaderno de estadísticas desapareció. Lo presté a Sebastián para un video… creo. ¿Pregunta por él?",[["Lo busco.",{cad:1}],["Luego.",{}]],'!cad&_c>=2'],
+  ['Corrales',"¡Mi cuaderno! Anotaré el favor con tinta roja. Toma, este es el último dígito de lo que buscas en la biblioteca: el 2.",[["Gracias, Corrales.",{cad:5,clue_s4:1}]],'cad=4'],['Corrales',"Aquí las baldosas forman un patrón de 3,7 %. No sé de qué, pero me tranquiliza."]])},
        {n:'Amanda',x:-12.2,z:-0.2,show:'_s=9',face:1.2,dlg:sd('aman',[['Amanda',"…"]])}
       ];
 
@@ -11759,7 +11773,7 @@ class StoryUI {
       function exUI(html) { let h = document.getElementById('ex-hud'); if (!h) { h = document.createElement('div'); h.id = 'ex-hud'; h.addEventListener('click', () => { if (EX) { EX.hudOpen = !EX.hudOpen; refreshExHud(); } }); h.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:40;background:#f5f2eb;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:6px 14px;font:700 13px Inter,sans-serif;text-align:center;max-width:92vw'; document.body.appendChild(h); } h.innerHTML = html; }
       function exPrompt(txt) { let p = document.getElementById('ex-prompt'); if (!p) { p = document.createElement('button'); p.id = 'ex-prompt'; p.style.cssText = 'position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:40;background:#eab308;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;padding:8px 18px;font:800 15px Inter,sans-serif;cursor:pointer'; p.onclick = interactExplore; document.body.appendChild(p); } p.classList.toggle('ex-touch', isTouchUIVisible()); p.style.display = txt ? 'block' : 'none'; if (txt) p.textContent = txt; }
       // ---- COLEGIO (primer piso) dentro del modo explorar ----
-      const SCH_NAMES = { pagina: 'una página', gafas: 'las gafas', silbato: 'el silbato', planta: 'la maceta', llave: 'la llave', botiq: 'el botiquín', calc: 'la calculadora', part: 'la partitura', mango: 'un mango', nota: 'una nota', star: 'algo que brilla' };
+      const SCH_NAMES = { llaveaz: 'la llave de la azotea', notabano: 'una nota vieja', pagina: 'una página', gafas: 'las gafas', silbato: 'el silbato', planta: 'la maceta', llave: 'la llave', botiq: 'el botiquín', calc: 'la calculadora', part: 'la partitura', mango: 'un mango', nota: 'una nota', star: 'algo que brilla' };
       const SCH_SIGNS_DL = {}; SCH_SIGNS.forEach(s => { SCH_SIGNS_DL[s.id] = DL('sch_sg_' + s.id, s.lines.map(l => typeof l === 'string' ? ['Narrador', l] : l)); });
       const NEWTON_DL = DL('sch_newton_q', [
         ['Newton', "Ah, Brian. Estoy buscando mi calculadora. La dejé en algún aula de tu colegio. Sin ella… tengo que contar con los dedos.", null, 'sq_calc=1'],
@@ -11798,17 +11812,19 @@ class StoryUI {
       function mgRun(id, cb) { MG.run(id, {}, (res) => { res = res || {}; let r = {}; try { r = mgReward(id, res); } catch (e) { console.error(e); } try { cb(res, r); } catch (e) { console.error(e); } }); }
       function startMini(id) {
         if (!EX) return; EX.paused = true; EX.busy = true; storyEngine.state = 'DIALOGUE'; storyUI.hideAllOverlays();
-        ['ex-hud', 'ex-prompt', 'ex-joy', 'ex-album'].forEach(i => { const el = document.getElementById(i); if (el) el.remove(); });
+        ['ex-hud', 'ex-prompt', 'ex-joy', 'ex-album', 'ex-hintbtn', 'ex-hintbar'].forEach(i => { const el = document.getElementById(i); if (el) el.remove(); });
         mgRun(id, (res, r) => {
           if (!EX) return; EX.paused = false; EX.busy = false; storyEngine.state = 'EXPLORE'; setScreenState('STORY'); storyUI.hideAllOverlays(); storyUI.setChapterBadge(EX.chapter, 'Explora');
           if (id === 'quiz' && res.rank <= 2 && r.first) { EX.flags.t_sebastian = Number(schFlags().t_sebastian || 0) + 1; EX.flags.s2_favors = Number(schFlags().s2_favors || 0) + 1; }
           if (id === 'mango' && r.first) { const k = 's' + (schFlags()._s || 1) + '_favors'; EX.flags[k] = Number(schFlags()[k] || 0) + 1; }
-          EX.flags['mini_' + id] = 1; albumBtn(); refreshExHud();
+          EX.flags['mini_' + id] = 1; albumBtn(); pzHintBtn(); refreshExHud();
         });
       }
       // ---------- Memoria: los personajes recuerdan lo que hiciste ----------
       const MEM = {
         'Memo': [
+          { id: 'm_lock', c: 'pz_locker', l: [['Memo', "¿Abriste el casillero dorado? Ahí guardé, hace veinte años, la foto del torneo. Qué cosas guarda uno."]] },
+          { id: 'm_safe', c: '_s=2&pz_safe', l: [['Memo', "Miss Olga me dejó leer mi diario de juventud. Yo era más tonto… y más valiente. Gracias, entrenador."]] },
           { id: 'm_llave', c: '_s=1&sq_llave=3', l: [['Memo', "Me contó Chepe que le devolviste la llave de los casilleros. Eso se llama carácter, muchacho."]] },
           { id: 'm_fav3', c: '_s=1&s1_favors>=3', l: [['Memo', "He oído que ayudas a medio colegio. Cuidado: así se hace uno querido… y eso pesa en la cancha, para bien."]] },
           { id: 'm_pag', c: '_s=2&sq_paginas=3', l: [['Memo', "Miss Olga me mostró mi diario. Me leyó una página en voz alta. Gracias por rescatarla, entrenador."]] },
@@ -11889,7 +11905,7 @@ class StoryUI {
           if (tab === 'c') body = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">' + Object.keys(ALB_CHARS).map(n => { const u = a.c[n], c = ALB_CHARS[n]; return '<div style="border:3px solid #18181b;background:' + (u ? '#fff' : '#d4d4d8') + ';padding:8px;min-height:92px;' + (u ? '' : 'filter:grayscale(1);opacity:.7') + '"><div style="font-size:26px">' + (u ? c[0] : '❓') + '</div><b style="font-size:12px">' + (u ? n : '???') + '</b><div style="font-size:10px;line-height:1.25;color:#3f3f46">' + (u ? c[1] : 'Habla con este personaje') + '</div></div>'; }).join('') + '</div>';
           else if (tab === 'p') body = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">' + Object.keys(ALB_PLACES).map(k => { const u = a.p[k], c = ALB_PLACES[k]; return '<div style="border:3px solid #18181b;background:' + (u ? '#fff' : '#d4d4d8') + ';padding:8px;min-height:86px;' + (u ? '' : 'filter:grayscale(1);opacity:.7') + '"><div style="font-size:28px">' + (u ? c[0] : '📷') + '</div><b style="font-size:12px">' + (u ? c[1] : 'Lugar sin visitar') + '</b><div style="font-size:10px;line-height:1.25;color:#3f3f46">' + (u ? c[2] : 'Explora para descubrirlo') + '</div></div>'; }).join('') + '</div>';
           else if (tab === 'd') { const ks = Object.keys(st); body = ks.length ? ks.map(k => { const d = st[k], tot = (d.n || []).reduce((x, y) => x + y, 0) || 0; return '<div style="border:3px solid #18181b;background:#fff;padding:8px;margin-bottom:8px"><div style="font-size:11px;color:#52525b">' + (d.q || '').replace(/</g, '&lt;') + '</div>' + (d.o || []).map((l, j) => { const p = tot ? Math.round((d.n[j] || 0) / tot * 100) : null; return '<div style="font-size:12px;margin-top:4px;' + (j === d.me ? 'font-weight:800' : 'opacity:.75') + '">' + (j === d.me ? '▶ ' : '· ') + l.replace(/</g, '&lt;') + (p != null ? ' <span style="color:#7c3aed">(' + p + '%)</span>' : '') + '</div>'; }).join('') + '</div>'; }).join('') : '<p style="font-size:12px;color:#52525b">Aún no has tomado decisiones importantes. Aquí verás lo que elegiste y lo que eligieron los demás jugadores.</p>'; }
-          else body = '<div style="display:grid;gap:8px">' + [['mango', '🥭 Mangos a contrarreloj'], ['quiz', '🎵 Quiz musical 8-bit'], ['sacaportero', '⚽ Saca portero']].map(([k, n]) => '<div style="border:3px solid #18181b;background:#fff;padding:10px;font-size:13px"><b>' + n + '</b><div style="font-size:11px;color:#52525b">' + (mg[k] ? 'Jugado ' + mg[k].plays + ' vez/veces' : 'Aún no jugado') + '</div></div>').join('') + '<div style="border:3px solid #18181b;background:#fff;padding:10px;font-size:12px">🎲 Eventos de recreo vividos: <b>' + (a.n.evt || 0) + '</b><br>🤝 Favores cumplidos: <b>' + (a.n.fav || 0) + '</b></div></div>';
+          else body = '<div style="display:grid;gap:8px">' + [['mango', '🥭 Mangos a contrarreloj'], ['quiz', '🎵 Quiz musical 8-bit'], ['sacaportero', '⚽ Saca portero']].map(([k, n]) => '<div style="border:3px solid #18181b;background:#fff;padding:10px;font-size:13px"><b>' + n + '</b><div style="font-size:11px;color:#52525b">' + (mg[k] ? 'Jugado ' + mg[k].plays + ' vez/veces' : 'Aún no jugado') + '</div></div>').join('') + '<div style="border:3px solid #18181b;background:#fff;padding:10px;font-size:12px">🎲 Eventos de recreo vividos: <b>' + (a.n.evt || 0) + '</b><br>🤝 Favores cumplidos: <b>' + (a.n.fav || 0) + '</b><br>🧩 Puzzles resueltos: <b>' + (a.n.puz || 0) + '</b></div></div>';
           const T = (k, t) => '<button data-t="' + k + '" style="flex:1;padding:6px 4px;font:800 12px Inter,sans-serif;border:3px solid #18181b;background:' + (tab === k ? '#eab308' : '#f5f2eb') + ';cursor:pointer">' + t + '</button>';
           o.innerHTML = '<div style="background:#f5f2eb;border:4px solid #18181b;box-shadow:6px 6px 0 #18181b;width:min(94vw,720px);max-height:92vh;display:flex;flex-direction:column;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font:800 18px Inter,sans-serif">📖 ÁLBUM · ' + pc + '%</b><button data-t="x" style="font:800 14px Inter;border:3px solid #18181b;background:#dc2626;color:#fff;padding:2px 10px;cursor:pointer">✕</button></div><div style="height:10px;border:2px solid #18181b;background:#fff;margin:6px 0"><div style="height:100%;width:' + pc + '%;background:#7c3aed"></div></div><div style="font-size:10px;color:#52525b;margin-bottom:6px">Premios: 50% → 80 monedas · 100% → 250 monedas</div><div style="display:flex;gap:4px;margin-bottom:8px">' + T('c', 'Personajes') + T('p', 'Lugares') + T('d', 'Decisiones') + T('l', 'Logros') + '</div><div style="overflow:auto;flex:1">' + body + '</div></div>';
         };
@@ -11933,8 +11949,156 @@ class StoryUI {
         const iv = setInterval(() => { left--; tt.textContent = Math.max(0, left); if (left <= 0) { clearInterval(iv); o.remove(); const c = Math.min(15, Math.round(n / 3)); try { window.ecoAdd && c && window.ecoAdd(c); progAddXP(Math.min(15, n)); } catch (x) {} if (EX) { EX.paused = false; EX.busy = false; storyEngine.state = 'EXPLORE'; } showEventToast('⚽ JUEGUITOS', n + ' toques', '+' + c + ' monedas', '#15803d', '#fde68a'); } }, 1000);
       }
       function exTick(dt) {
-        if (storyEngine.state !== 'EXPLORE' || EX.busy) return;
+        if (storyEngine.state !== 'EXPLORE' || EX.busy) return; pzAutoHint();
         if (EX.zone === 'school') { schSky(); albumPlaceCheck(); } else { evtTick(dt); if (!EX._pa) { EX._pa = 1; albumPlace('patio'); } if (Math.hypot(SCH_DOOR.x + 1.6 - EX.x, SCH_DOOR.z - EX.z) < 3) albumPlace('entrada'); }
+      }
+
+      // ======================= PUZZLES (estilo exploración) =======================
+      const pzFl = (k) => { const e = EX && EX.flags || {}, g = storyEngine.flags || {}; return e[k] != null ? e[k] : g[k]; };
+      const pzDone = (id) => !!pzFl('pz_' + id);
+      const PZ = {
+        locker: { t: 'Casillero dorado', av: f => f._s === 1, rw: { c: 60, xp: 40 }, kind: 'code', code: '214', clues: ['clue_l1', 'clue_l2', 'clue_l3'], fl: 1, x: 3.6, z: -12.2,
+          hint: f => { const n = ['clue_l1', 'clue_l2', 'clue_l3'].filter(k => f[k]).length; return n < 3 ? 'Hay un casillero dorado en el pasillo de casilleros. Busca sus 3 dígitos: en la pizarra del Aula 1, en el menú del comedor y en la vitrina de trofeos de la Dirección (te faltan ' + (3 - n) + ').' : 'Tienes los 3 dígitos (2-1-4). Escríbelos en el casillero dorado del pasillo de casilleros.'; } },
+        trueque: { t: 'Cadena de trueques', av: f => f._s === 1 && f._c >= 3, rw: { c: 50, xp: 30 }, when: 'tr_key',
+          hint: f => { const n = Number(f.tru || 0); if (f.tr_key) return null; return ['Mauro (sala de expresión) necesita un favor extra. Termina primero su misión de la partitura y vuelve a hablar con él.', 'Mauro perdió su púa. Pregúntale a Karime (aula 2).', 'Karime se la cambió a Papu. Ve con Papu (casilleros).', 'Papu quiere que se lo digas a Karime. Vuelve con Karime.', 'Karime ya tiene la púa. Llévasela a Mauro.'][Math.min(n, 4)]; } },
+        bano: { t: 'Baño de niñas', av: f => f._s === 1 && f._c >= 3, rw: { c: 40, xp: 25 }, kind: 'gate',
+          hint: f => f.tr_key ? 'Tienes la llave del conserje: abre la puerta cerrada del baño de niñas (pasillo, puerta de la derecha).' : null },
+        cajas: { t: 'Cajas de la canchita', av: f => f._s === 2 || (f._s === 1 && f._c >= 2), rw: { c: 70, xp: 40 }, kind: 'boxes',
+          hint: f => 'En la canchita hay 3 cajas: empújalas (camina contra ellas) hasta los 3 cuadros marcados en el piso, cerca de un arco. Si te atascas, usa el letrero «Reiniciar cajas».' },
+        labsw: { t: 'Botones del laboratorio', av: f => f._s === 2, rw: { c: 30, xp: 25 }, kind: 'plates', fl: 2, order: [2, 0, 1],
+          pts: [{ x: 4.6, z: -9.7, col: 0xdc2626, n: 'ROJO' }, { x: 8.6, z: -9.7, col: 0x16a34a, n: 'VERDE' }, { x: 12.2, z: -9.7, col: 0x2563eb, n: 'AZUL' }],
+          hint: f => f.clue_lab ? 'Pisa los 3 botones de colores del laboratorio en orden: azul, rojo y verde. Si te equivocas, se reinician.' : 'Hay botones de colores en el piso del laboratorio, pero no sabes el orden. Lee la pizarra del laboratorio (segundo piso).' },
+        azotea: { t: 'Puerta de la azotea', av: f => f._s === 2, rw: { c: 30, xp: 20 }, kind: 'gate',
+          hint: f => f.got_llaveaz ? 'Con la llave en mano, abre la puerta de la azotea (fondo del pasillo del segundo piso).' : (f.pz_labsw ? 'El gabinete del laboratorio se abrió: recoge la llave de la azotea (cerca del esqueleto).' : 'La azotea está cerrada con candado. La llave se esconde en el laboratorio del segundo piso.') },
+        safe: { t: 'Caja fuerte de Miss Olga', av: f => f._s === 2, rw: { c: 120, xp: 70, set: { '+t_memo': 1 } }, kind: 'code', code: '7392', clues: ['clue_s1', 'clue_s2', 'clue_s3', 'clue_s4'], fl: 2, x: -15.0, z: -6.6,
+          hint: f => { const m = ['clue_s1', 'clue_s2', 'clue_s3', 'clue_s4'].filter(k => !f[k]).length; if (!m) return 'Tienes los 4 dígitos (7-3-9-2). Escríbelos en la caja fuerte de la biblioteca.'; const w = []; if (!f.clue_s1) w.push('mostrador de la biblioteca'); if (!f.clue_s2) w.push('pizarra del laboratorio'); if (!f.clue_s3) w.push('telescopio de la azotea'); if (!f.clue_s4) w.push('Corrales (cadena de favores)'); return 'La caja fuerte de la biblioteca necesita 4 dígitos. Te falta buscar en: ' + w.join(', ') + '.'; } },
+        escenario: { t: 'Himno del escenario', av: f => f._s === 2 && f._c >= 2, rw: { c: 80, xp: 45, set: { '+t_sebastian': 1 } }, kind: 'plates', fl: 1, order: [2, 0, 1],
+          pts: [{ x: 6.2, z: -27.0, col: 0xf59e0b, n: 'DO' }, { x: 8.4, z: -27.0, col: 0xec4899, n: 'MI' }, { x: 10.6, z: -27.0, col: 0x06b6d4, n: 'SOL' }],
+          hint: f => f.clue_stage ? 'Pisa los 3 botones del escenario en este orden: SOL, DO, MI.' : 'Hay botones musicales (DO, MI, SOL) frente al escenario. Pregúntale a Memo en la sala de expresión en qué orden van.' },
+        cadena: { t: 'Cadena de favores', av: f => f._s === 2 && f._c >= 2, rw: { c: 70, xp: 40 }, when: 'cad=5',
+          hint: f => { const n = Number(f.cad || 0); if (n >= 5) return null; return ['Corrales (aula 2) perdió su cuaderno. Habla con él.', 'Corrales prestó el cuaderno a Sebastián. Habla con Sebastián.', 'Sebastián se lo dejó a Sibaja. Habla con Sibaja.', 'Sibaja se lo dio a Memo. Habla con Memo (sala de expresión).', 'Llévale el cuaderno a Corrales (aula 2).'][n]; } }
+      };
+      const PZ_GATES = [
+        { id: 'bano', fl: 1, r: { x0: 12.55, x1: 14.05, z0: -6.3, z1: -5.7 }, ix: 13.3, iz: -4.7, ir: 2.0, need: 'tr_key', title: 'Baño de niñas', auto: f => f._s === 2, msg: 'La puerta está cerrada con candado. Quizá el conserje dejó la llave con alguien.' },
+        { id: 'azotea', fl: 2, r: { x0: -1.5, x1: 1.5, z0: -31.35, z1: -30.65 }, ix: 0, iz: -29.6, ir: 2.3, need: 'got_llaveaz', title: 'Puerta de la azotea', auto: f => false, msg: 'Un candado grande cuelga de la puerta de la azotea. La llave debe estar por el laboratorio.' }
+      ];
+      const PZ_PADS = [{ x: -18, z: 26.5 }, { x: -14, z: 26.5 }, { x: -10, z: 26.5 }], PZ_BSTART = [{ x: -18, z: 35 }, { x: -14, z: 37.5 }, { x: -10, z: 35 }];
+      const PZB = { list: [], on: false, locked: false };
+      const pzAvail = (id, f) => { try { return PZ[id].av(f || schFlags()); } catch (e) { return false; } };
+      const pzTotal = (f) => Object.keys(PZ).filter(k => PZ[k].av(Object.assign({}, f, { _c: 99 }))).length;
+      const pzCount = (f) => Object.keys(PZ).filter(k => PZ[k].av(Object.assign({}, f, { _c: 99 })) && f['pz_' + k]).length;
+      function pzGateOpen(g) { return pzDone(g.id) || g.auto(schFlags()); }
+      function pzGateHit(x, z, r, fl) { for (const g of PZ_GATES) if (g.fl === fl && !pzGateOpen(g) && x > g.r.x0 - r && x < g.r.x1 + r && z > g.r.z0 - r && z < g.r.z1 + r) return true; return false; }
+      function pzBoxHit(x, z, r, self) { if (!PZB.on) return false; for (const b of PZB.list) if (b !== self && Math.abs(x - b.x) < 0.48 + r && Math.abs(z - b.z) < 0.48 + r) return true; return false; }
+      function pzSolve(id, extra) {
+        if (pzDone(id)) return; const q = PZ[id], fl = schFlags(); EX.flags['pz_' + id] = 1; EX.flags.pz_n = Number(fl.pz_n || 0) + 1;
+        const o = {}; Object.keys((q.rw && q.rw.set) || {}).forEach(k => { if (k[0] === '+') { const kk = k.slice(1); o[kk] = Number(fl[kk] || 0) + q.rw.set[k]; } else o[k] = q.rw.set[k]; }); Object.assign(EX.flags, o);
+        try { if (window.ecoAdd) window.ecoAdd(q.rw.c); progAddXP(q.rw.xp); } catch (e) {} albumSeen('puz');
+        showEventToast('🧩 PUZZLE RESUELTO', q.t, '+' + q.rw.c + ' monedas · +' + q.rw.xp + ' XP', '#7c3aed', '#fde68a');
+        const f2 = schFlags(); if (!f2.pz_all && pzCount(f2) >= pzTotal(f2)) { EX.flags.pz_all = 1; try { if (window.ecoAdd) window.ecoAdd(f2._s === 2 ? 200 : 100); } catch (e) {} setTimeout(() => showEventToast('🧩 ¡TODOS LOS PUZZLES!', 'Maestro del colegio', '+' + (f2._s === 2 ? 200 : 100) + ' monedas', '#a16207', '#fde047'), 2600); }
+        EX._act = (EX._act || 0) + 1; refreshExHud();
+      }
+      function pzCheckFlags() {
+        Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.when && !pzDone(id) && pzAvail(id) && exCond(q.when, schFlags())) pzSolve(id); });
+      }
+      function pzBuild(fl) {
+        const G = fl === 2 ? SCH2.group : SCH.group; if (!G || G.userData.pz) return; G.userData.pz = true; const cols = fl === 2 ? SCH2.col : SCH.col; EX_pz = EX_pz || {};
+        const mat = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6 }, o || {}));
+        const bx = (w, h, d, c, x, y, z, o) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, o)); m.position.set(x, y + h / 2, z); G.add(m); return m; };
+        PZ_GATES.filter(g => g.fl === fl).forEach(g => {
+          const grp = new THREE.Group(), w = g.r.x1 - g.r.x0, cx = (g.r.x0 + g.r.x1) / 2, cz = (g.r.z0 + g.r.z1) / 2;
+          const d = new THREE.Mesh(new THREE.BoxGeometry(w, 1.95, 0.14), mat('#7c4a21')); d.position.set(cx, 0.98, cz); grp.add(d);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, 0.18), mat('#facc15', { metalness: 0.6 })); bar.position.set(cx, 1.0, cz); grp.add(bar);
+          const lk = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.34, 0.14), mat('#facc15', { metalness: 0.7 })); lk.position.set(cx, 0.9, cz + 0.12); grp.add(lk);
+          const sh = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 12, Math.PI), mat('#a3a3a3', { metalness: 0.8 })); sh.position.set(cx, 1.08, cz + 0.12); grp.add(sh);
+          const lb = schLabel('🔒 CERRADO', 2.2, 'rgba(127,29,29,.92)'); lb.position.set(cx, 2.3, cz); grp.add(lb); G.add(grp); g.mesh = grp;
+        });
+        Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.fl !== fl) return;
+          if (q.kind === 'code') { const grp = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.6), mat(id === 'safe' ? '#374151' : '#d4a017', { metalness: 0.5 })); body.position.set(q.x, 0.95, q.z); grp.add(body);
+            const pad = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.06), mat('#111827')); pad.position.set(q.x, 1.15, q.z + 0.33); grp.add(pad);
+            for (let i = 0; i < 6; i++) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.04), mat('#22c55e', { emissive: 0x166534 })); k.position.set(q.x - 0.15 + (i % 3) * 0.15, 1.05 + Math.floor(i / 3) * 0.14, q.z + 0.37); grp.add(k); }
+            const lb = schLabel(id === 'safe' ? '🔐 CAJA FUERTE' : '🔢 CASILLERO DORADO', 2.8, 'rgba(30,58,138,.92)'); lb.position.set(q.x, 2.5, q.z); grp.add(lb); G.add(grp); q.mesh = grp; cols.push({ x0: q.x - 0.5, x1: q.x + 0.5, z0: q.z - 0.35, z1: q.z + 0.35 }); }
+          if (q.kind === 'plates') { q.pmesh = q.pts.map((p, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 20), mat(p.col, { emissive: p.col, emissiveIntensity: 0.15 })); m.position.set(p.x, 0.05, p.z); G.add(m); const lb = schLabel(p.n, 1.0, 'rgba(24,24,27,.85)'); lb.position.set(p.x, 0.75, p.z); G.add(lb); m.userData.lb = lb; return m; }); }
+        });
+        if (fl === 1) {
+          PZ_PADS.forEach(p => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.55 })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.07, p.z); G.add(m); const e = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 4), new THREE.MeshBasicMaterial({ color: 0x78350f, side: THREE.DoubleSide })); e.rotation.x = -Math.PI / 2; e.rotation.z = Math.PI / 4; e.position.set(p.x, 0.075, p.z); G.add(e); PZB.pads = (PZB.pads || []).concat([m, e]); });
+          PZB.list = PZ_BSTART.map(p => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.92), mat('#b45309')); m.position.set(p.x, 0.46, p.z); const st = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), mat('#7c2d12')); st.position.y = 0; m.add(st); const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), mat('#7c2d12')); t2.position.y = 0.2; m.add(t2); G.add(m); return { x: p.x, z: p.z, sx: p.x, sz: p.z, mesh: m }; });
+          const rs = new THREE.Group(); bx(0.12, 1.2, 0.12, '#6b7280', -6.2, 0, 26.5); const bd = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.08), mat('#1d4ed8')); bd.position.set(-6.2, 1.4, 26.5); G.add(bd); const lb = schLabel('↺ REINICIAR CAJAS', 2.8, 'rgba(30,58,138,.92)'); lb.position.set(-6.2, 2.1, 26.5); G.add(lb); PZB.sign = [bd, lb];
+        }
+      }
+      let EX_pz = null;
+      function pzBoxesReset(snap) { PZB.list.forEach((b, i) => { b.x = snap ? PZ_PADS[i].x : b.sx; b.z = snap ? PZ_PADS[i].z : b.sz; b.mesh.position.set(b.x, 0.46, b.z); }); }
+      function pzBoxCheck() {
+        if (!PZB.on || PZB.locked) return; EX._act = (EX._act || 0) + 1;
+        const ok = PZ_PADS.every(p => PZB.list.some(b => Math.hypot(b.x - p.x, b.z - p.z) < 0.55));
+        if (ok) { PZB.locked = true; PZB.list.forEach(b => { b.mesh.children.forEach(c => c.material.color.setHex(0x15803d)); }); pzSolve('cajas'); }
+      }
+      function pzTryMove(nx, nz) {
+        if (!schColl(nx, nz, 0.4)) return true;
+        if (EX.fl !== 2 && PZB.on && !PZB.locked) {
+          const b = PZB.list.find(b => Math.abs(nx - b.x) < 0.88 && Math.abs(nz - b.z) < 0.88);
+          if (b) { const bx = b.x + (nx - EX.x), bz = b.z + (nz - EX.z); if (!schStatic(bx, bz, 0.5, SCH) && !pzBoxHit(bx, bz, 0.5, b)) { b.x = bx; b.z = bz; b.mesh.position.set(bx, 0.46, bz); pzBoxCheck(); return !schColl(nx, nz, 0.4); } }
+        }
+        return false;
+      }
+      function pzUpdate() {
+        const f = schFlags(), F = EX.fl || 1, t = performance.now() * 0.004;
+        PZ_GATES.forEach(g => { if (g.mesh) g.mesh.visible = g.fl === F && !pzGateOpen(g); });
+        Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.mesh) q.mesh.visible = q.fl === F && pzAvail(id, f); if (q.pmesh) { const on = q.fl === F && pzAvail(id, f), done = pzDone(id);
+          q.pmesh.forEach((m, i) => { m.visible = on; m.userData.lb.visible = on; const lit = done || ((EX.pzs && EX.pzs[id] && EX.pzs[id].seq.includes(i))); m.position.y = lit ? 0.02 : 0.05; m.material.emissiveIntensity = lit ? 0.9 : 0.15 + 0.1 * Math.sin(t + i); });
+          if (on && !done) { EX.pzs = EX.pzs || {}; const st = EX.pzs[id] || (EX.pzs[id] = { seq: [], on: {} }); q.pts.forEach((p, i) => { const d = Math.hypot(p.x - EX.x, p.z - EX.z); if (d < 0.65 && !st.on[i]) { st.on[i] = 1; pzPress(id, i); } else if (d > 1.0) st.on[i] = 0; }); } } });
+        const on = F === 1 && pzAvail('cajas', f); PZB.on = on; PZB.list.forEach(b => b.mesh.visible = on); (PZB.pads || []).forEach(m => m.visible = on); (PZB.sign || []).forEach(m => m.visible = on && !PZB.locked);
+        if (on && pzDone('cajas') && !PZB.locked) { pzBoxesReset(true); PZB.locked = true; PZB.list.forEach(b => b.mesh.children.forEach(c => c.material.color.setHex(0x15803d))); }
+      }
+      function pzPress(id, i) {
+        const q = PZ[id], st = EX.pzs[id]; if (st.seq.includes(i)) return; const k = st.seq.length; EX._act = (EX._act || 0) + 1;
+        if (q.order[k] !== i) { st.seq = []; showEventToast('❌ ORDEN INCORRECTO', q.t, 'Los botones se apagaron. Vuelve a intentarlo', '#991b1b', '#fde047'); return; }
+        st.seq.push(i); try { sfx.init(); sfx.playSecretKick && sfx.playSecretKick(); } catch (e) {}
+        if (st.seq.length === q.order.length) { pzSolve(id); if (id === 'labsw') showEventToast('🗄️ GABINETE ABIERTO', 'Algo se abrió en el laboratorio', 'Busca cerca del esqueleto', '#1d4ed8', '#fde68a'); }
+      }
+      function pzOpenGate(g) {
+        const f = schFlags();
+        if (!exCond(g.need, f) && !f[g.need]) { showEventToast('🔒 CERRADO', g.title, g.msg.slice(0, 80), '#374151', '#fde68a'); return; }
+        pzSolve(g.id); showEventToast('🔓 ABIERTO', g.title, 'La llave encajó', '#15803d', '#fde68a');
+      }
+      function pzKeypad(id) {
+        const q = PZ[id], f = schFlags(), n = q.code.length; let v = ''; storyEngine.state = 'DIALOGUE'; EX.busy = true;
+        const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9400;background:rgba(10,10,20,.8);display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;padding:8px';
+        const clue = q.clues.map((k, i) => f[k] ? q.code[i] : '?').join(' · ');
+        o.innerHTML = '<div style="background:#f5f2eb;border:4px solid #18181b;box-shadow:6px 6px 0 #18181b;padding:14px;width:min(92vw,300px);text-align:center"><b style="font-size:16px">' + (id === 'safe' ? '🔐 ' : '🔢 ') + q.t + '</b><div style="font-size:11px;color:#52525b;margin:4px 0">Pistas encontradas: <b>' + clue + '</b></div><div id="pk-d" style="font:800 30px monospace;letter-spacing:8px;background:#111827;color:#4ade80;padding:6px;margin:6px 0;min-height:48px">' + '_'.repeat(n) + '</div><div id="pk-g" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div><button id="pk-x" style="margin-top:8px;font:800 12px Inter;border:3px solid #18181b;background:#fff;padding:4px 14px;cursor:pointer">Cerrar</button></div>';
+        document.body.appendChild(o); const disp = o.querySelector('#pk-d'), grid = o.querySelector('#pk-g');
+        const close = () => { o.remove(); if (EX) { EX.busy = false; storyEngine.state = 'EXPLORE'; } };
+        const upd = () => { disp.textContent = (v + '_'.repeat(n)).slice(0, n).split('').join(' '); };
+        const key = (lbl, fn, bg) => { const b = document.createElement('button'); b.textContent = lbl; b.style.cssText = 'font:800 20px Inter;padding:10px 0;border:3px solid #18181b;background:' + (bg || '#fff') + ';cursor:pointer;touch-action:manipulation'; b.onclick = fn; grid.appendChild(b); };
+        for (let i = 1; i <= 9; i++) key(String(i), () => { if (v.length < n) { v += i; upd(); } });
+        key('⌫', () => { v = v.slice(0, -1); upd(); }, '#fecaca'); key('0', () => { if (v.length < n) { v += '0'; upd(); } });
+        key('OK', () => { if (v === q.code) { close(); pzSolve(id); } else { v = ''; upd(); disp.style.color = '#f87171'; setTimeout(() => { disp.style.color = '#4ade80'; }, 500); showEventToast('❌ CÓDIGO INCORRECTO', q.t, 'Revisa las pistas', '#991b1b', '#fde047'); } }, '#bbf7d0');
+        o.querySelector('#pk-x').onclick = close; upd();
+      }
+      // ---- pistas ----
+      function pzHintText() {
+        const f = schFlags(); let best = null;
+        const ids = Object.keys(PZ).filter(id => pzAvail(id, f) && !pzDone(id));
+        const mine = ids.filter(id => (id === 'cajas' && EX.zone === 'school' && EX.fl !== 2 && EX.z > 18) || (id !== 'cajas' && (PZ[id].fl || 0) === (EX.zone === 'school' ? (EX.fl || 1) : -1)));
+        for (const id of mine.concat(ids)) { let h = null; try { h = PZ[id].hint(f); } catch (e) {} if (h) { best = '🧩 ' + h; break; } }
+        if (best && !(f.pz_n >= 1 && Math.random() < 0)) { /* prioridad a puzzles */ }
+        if (!best) { for (const id of Object.keys(SQ)) { const q = SQ[id], s = f['sq_' + id]; if (q.s === f._s && (s === 1 || s === 2)) { best = '📌 ' + q.t + ': ' + q.steps[s]; break; } } }
+        if (!best && EX.step) { const pend = EX.step.npcs.filter(n => n.req && !EX.talked[n.name]).map(n => n.name); best = pend.length ? '🎯 Falta hablar con: ' + pend.join(', ') + '.' : '🎯 ' + String(EX.step.objective).split(/[:.]/)[0] + '.'; }
+        return best || 'Explora el colegio y habla con todos.';
+      }
+      function pzShowHint() {
+        if (!EX) return; let b = document.getElementById('ex-hintbar'); if (!b) { b = document.createElement('div'); b.id = 'ex-hintbar'; b.style.cssText = 'position:fixed;top:104px;left:50%;transform:translateX(-50%);z-index:42;background:#fde047;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:8px 14px;font:700 13px Inter,sans-serif;max-width:min(92vw,520px);text-align:center'; document.body.appendChild(b); }
+        b.textContent = '💡 ' + pzHintText(); clearTimeout(b._t); b._t = setTimeout(() => b.remove(), 15000); EX.lastProg = performance.now();
+      }
+      function pzHintBtn() {
+        if (document.getElementById('ex-hintbtn') || !EX) return; const b = document.createElement('button'); b.id = 'ex-hintbtn'; b.textContent = '💡';
+        b.style.cssText = 'position:fixed;top:100px;right:10px;z-index:41;width:42px;height:42px;background:#eab308;color:#18181b;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;font-size:20px;cursor:pointer';
+        b.onclick = (e) => { e.stopPropagation(); pzShowHint(); }; document.body.appendChild(b);
+      }
+      function pzAutoHint() {
+        const now = performance.now(); const sig = Object.keys(EX.flags).length + '|' + Object.values(EX.flags).reduce((a, v) => a + (Number(v) || 0), 0) + '|' + EX.zone + (EX.fl || 1) + '|' + Object.keys(EX.talked).length + '|' + (EX._act || 0);
+        if (EX._sig !== sig) { EX._sig = sig; EX.lastProg = now; return; }
+        if (!EX.lastProg) EX.lastProg = now; if (now - EX.lastProg > 100000) { pzShowHint(); }
       }
 
       function schOpen() { try { return !(storyEngine.season === 1 && EX && EX.chapter && EX.chapter.id === 4); } catch (e) { return true; } }
@@ -12001,14 +12165,19 @@ class StoryUI {
         });
       }
       const schOx = () => (EX && EX.zone === 'school') ? (EX.fl === 2 ? SCH_OX2 : SCH_OX) : 0;
-      function schColl(x, z, r) {
-        const F = EX && EX.fl === 2 ? SCH2 : SCH;
+      function schStatic(x, z, r, F) {
         if (F === SCH) {
           if (z > 17.3) { const ok = (Math.abs(x) <= 7.4 && z <= 23.5) || (Math.abs(x) <= 1.9 && z <= 49.5) || (x >= -23 && x <= -5.5 && z >= 22 && z <= 49.5) || (x >= 6.4 && x <= 24 && z >= 21.5 && z <= 45); if (!ok) return true; }
           else if (x < -18 || x > 16) return true;
         }
         if (x < F.bounds.x0 || x > F.bounds.x1 || z < F.bounds.z0 || z > F.bounds.z1) return true;
         for (const c of F.col) if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true;
+        return pzGateHit(x, z, r, F === SCH2 ? 2 : 1);
+      }
+      function schColl(x, z, r) {
+        const F = EX && EX.fl === 2 ? SCH2 : SCH;
+        if (schStatic(x, z, r, F)) return true;
+        if (F === SCH && pzBoxHit(x, z, r)) return true;
         if (EX && EX.schNpcs) for (const n of EX.schNpcs) if (n.mesh.visible && (n.cfg.fl || 1) === (EX.fl || 1) && Math.hypot(n.cfg.x - x, n.cfg.z - z) < 0.85) return true;
         return false;
       }
@@ -12022,7 +12191,7 @@ class StoryUI {
       }
       function schGo(st) {
         schFade(() => {
-          if (st.to === 2) schBuild(2);
+          if (st.to === 2) { schBuild(2); pzBuild(2); }
           EX.fl = st.to; EX.x = st.sx; EX.z = st.sz; EX.face = st.to === 2 ? Math.PI : 0;
           SCH.group.visible = st.to === 1; if (SCH2.group) SCH2.group.visible = st.to === 2; EX._sky = null; schSky();
           const ox = schOx(); camera.position.set(ox + EX.x, 9.5, EX.z + 6.5); camera.lookAt(ox + EX.x, 0.8, EX.z - 1);
@@ -12030,7 +12199,7 @@ class StoryUI {
         });
       }
       function schEnter() {
-        schBuild(); schFade(() => {
+        schBuild(); pzBuild(1); schFade(() => {
           schNpcMeshes(); EX.zone = 'school'; EX.fl = 1; EX._sky = null; if (SCH2.group) SCH2.group.visible = false; EX.px = EX.x; EX.pz = EX.z; EX.x = SCH_SPAWN.x; EX.z = SCH_SPAWN.z; EX.face = Math.PI / 2;
           EX.npcs.forEach(n => n.mesh.visible = false); if (schDoorMesh) schDoorMesh.visible = false; SCH.group.visible = true; schLook(true);
           const c = new THREE.Vector3(SCH_OX + EX.x, 9.5, EX.z + 6.5); camera.position.copy(c); camera.lookAt(SCH_OX + EX.x, 0.8, EX.z - 1);
@@ -12056,7 +12225,7 @@ class StoryUI {
         const fl = schFlags(); if (fl._s === 2 && !fl.sqr_stars2 && [1, 2, 3, 4, 5, 6, 7, 8].every(i => fl['star_' + i])) { EX.flags.sqr_stars2 = 1; try { if (window.ecoAdd) window.ecoAdd(150); progAddXP(80); } catch (e) {} showEventToast('⭐ ¡8 DE 8 ESTRELLAS!', 'Conoces los dos pisos', '+150 monedas · +80 XP', '#a16207', '#fde047'); }
       }
       function schAfterDialogue(f) {
-        Object.assign(EX.flags, f || {}); schStars2();
+        Object.assign(EX.flags, f || {}); schStars2(); pzCheckFlags();
         Object.keys(SQ).forEach(id => { if ((f || {})['sq_' + id] === 3) schReward(id, SQ[id]); });
         const fl = schFlags(); if (!fl.sqr_stars && [1, 2, 3, 4, 5].every(i => fl['star_' + i])) { EX.flags.sqr_stars = 1; try { if (window.ecoAdd) window.ecoAdd(100); progAddXP(60); } catch (e) {} showEventToast('⭐ ¡5 DE 5 ESTRELLAS!', 'Conoces cada rincón del colegio', '+100 monedas · +60 XP', '#a16207', '#fde047'); }
       }
@@ -12101,10 +12270,13 @@ class StoryUI {
         } else {
           const F = EX.fl || 1, here = (c) => (c.fl || 1) === F;
           (EX.schNpcs || []).forEach(n => { if (n.mesh.visible && here(n.cfg)) cons('snpc', n, Math.hypot(n.cfg.x - EX.x, n.cfg.z - EX.z), 2.7, (isTouchUIVisible() ? '💬 Hablar con ' : 'E · Hablar con ') + n.cfg.n); });
-          (EX.schItems || []).forEach(i => { if (i.mesh.visible && here(i.cfg)) cons('item', i, Math.hypot(i.cfg.x - EX.x, i.cfg.z - EX.z), 1.7, T('🔎 ' + (i.cfg.verb || 'Recoger') + ' ', (i.cfg.verb || 'Recoger') + ' ') + (SCH_NAMES[i.cfg.id.replace(/\d+$/, '')] || 'objeto')); });
+          (EX.schItems || []).forEach(i => { if (i.mesh.visible && here(i.cfg)) cons('item', i, Math.hypot(i.cfg.x - EX.x, i.cfg.z - EX.z), 1.7, T('🔎 ', (i.cfg.verb || 'Recoger') + ' ') + (SCH_NAMES[i.cfg.id.replace(/\d+$/, '')] || 'objeto')); });
           SCH_SIGNS.forEach(sg => { if (here(sg) && (!sg.s || sg.s === fl._s)) cons('sign', sg, Math.hypot(sg.x - EX.x, sg.z - EX.z), sg.r, (isTouchUIVisible() ? '👁 Mirar: ' : 'E · Mirar: ') + sg.t); });
           SCH_EXITS.forEach(e => { if (F === 1) cons('exit', e, Math.hypot(e.x - EX.x, e.z - EX.z), e.r, (isTouchUIVisible() ? '🚪 ' : 'E · ') + e.lbl); });
           SCH_STAIRS.forEach(st => { if (st.fl === F && exCond(st.show, fl)) cons('stairs', st, Math.hypot(st.x - EX.x, st.z - EX.z), st.r, (isTouchUIVisible() ? '🪜 ' : 'E · ') + st.lbl); });
+          PZ_GATES.forEach(g => { if (g.fl === F && !pzGateOpen(g)) cons('gate', g, Math.hypot(g.ix - EX.x, g.iz - EX.z), g.ir, (fl[g.need] ? T('🔑 ', 'Abrir: ') : T('🔒 ', 'Cerrado: ')) + g.title); });
+          Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.kind === 'code' && q.fl === F && pzAvail(id, fl) && !pzDone(id)) cons('code', id, Math.hypot(q.x - EX.x, q.z - EX.z), 1.9, T('🔢 ', 'Usar: ') + q.t); });
+          if (F === 1 && PZB.on && !PZB.locked) cons('pzreset', null, Math.hypot(-6.2 - EX.x, 26.5 - EX.z), 1.9, T('↺ ', 'Reiniciar las cajas'));
           if (F === 1 && (fl._s === 2 || (fl._s === 1 && fl._c >= 2))) cons('ball', null, Math.hypot(-9 - EX.x, 33.2 - EX.z), 2.4, T('⚽ ', 'Jugar saca portero'));
         }
         return best;
@@ -12112,7 +12284,7 @@ class StoryUI {
       function refreshExHud() {
         const fl = schFlags();
         const compact = isTouchUIVisible() || window.innerWidth < 900;
-        const stars = '<span style="font-weight:600;font-size:11px">⭐ ' + schStarCount(fl) + '/' + (fl._s === 2 ? 8 : 5) + '</span>';
+        const stars = '<span style="font-weight:600;font-size:11px">⭐ ' + schStarCount(fl) + '/' + (fl._s === 2 ? 8 : 5) + ' · 🧩 ' + pzCount(fl) + '/' + pzTotal(fl) + '</span>';
         if (EX.zone === 'school') {
           const q = schQuestLines();
           const h = (EX.fl === 2 ? '🏫 Segundo piso · ' : '🏫 Colegio · ') + stars + (q.length ? '<br><span style="font-weight:600;font-size:11px">' + (compact ? q.slice(0, 1) : q).join('<br>') + '</span>' : '<br><span style="font-weight:600;font-size:11px">' + (EX.fl === 2 ? 'Habla con todos · busca ⭐ · escaleras = bajar' : 'Habla con todos · busca ⭐ ocultas · puerta azul = al patio') + '</span>');
@@ -12137,7 +12309,7 @@ class StoryUI {
         const list = step.npcs.slice();
         try { if (storyEngine.season === 1 && chapter && chapter.id >= 3 && [1, 2].includes(storyEngine.flags.sq_calc) && !list.some(n => n.name === 'Newton')) list.push({ name: 'Newton', x: 13, z: 12, dlg: NEWTON_DL, req: false, extra: true }); } catch (e) {}
         list.forEach(n => EX.npcs.push({ ...n, mesh: spawnNpc(n.name, n.x, n.z) }));
-        EX.schAllowed = true; schDoorEnsure().visible = true; albumBtn();
+        EX.schAllowed = true; schDoorEnsure().visible = true; albumBtn(); pzHintBtn(); PZB.locked = false; if (PZB.list.length) pzBoxesReset(pzDone('cajas'));
         setScreenState('STORY'); storyUI.hideAllOverlays(); storyUI.setChapterBadge(chapter, 'Explora'); refreshExHud();
       }
       function endExplore() {
@@ -12147,13 +12319,16 @@ class StoryUI {
         if (schDoorMesh && schDoorMesh.parent) scene.remove(schDoorMesh);
         (EX.evts || []).forEach(e => scene.remove(e.mesh));
         if (EX.zone === 'school') schLook(false);
-        ['ex-hud', 'ex-prompt', 'ex-joy', 'sch-fade', 'ex-album'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
+        ['ex-hud', 'ex-prompt', 'ex-joy', 'sch-fade', 'ex-album', 'ex-hintbtn', 'ex-hintbar'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
       }
       function interactExplore() {
         if (!EX || storyEngine.state !== 'EXPLORE' || EX.busy) return; const t = nearestInteract(); if (!t) return;
         if (t.kind === 'door') { if (!schOpen()) { showEventToast('🔒 CERRADO', 'El colegio cierra de noche', 'Vuelve de día', '#374151', '#fde68a'); return; } exPrompt(null); schEnter(); return; }
         if (t.kind === 'exit') { exPrompt(null); schLeave(); return; }
         if (t.kind === 'stairs') { exPrompt(null); schGo(t.ref); return; }
+        if (t.kind === 'gate') { exPrompt(null); pzOpenGate(t.ref); return; }
+        if (t.kind === 'code') { exPrompt(null); pzKeypad(t.ref); return; }
+        if (t.kind === 'pzreset') { exPrompt(null); pzBoxesReset(false); EX._act = (EX._act || 0) + 1; showEventToast('↺ CAJAS', 'Volvieron a su sitio', '', '#1d4ed8', '#fde68a'); return; }
         if (t.kind === 'ball') { exPrompt(null); startMini('sacaportero'); return; }
         if (t.kind === 'evt') { exPrompt(null); evtUse(t.ref); return; }
         if (t.kind === 'item') { schPick(t.ref); return; }
@@ -12167,6 +12342,7 @@ class StoryUI {
         const fin = (f) => {
           if (!EX) return; storyEngine.state = 'EXPLORE'; storyUI.hideAllOverlays(); storyUI.setChapterBadge(EX.chapter, 'Explora');
           const mini = f && f.__mini; if (f) delete f.__mini;
+          if (t.kind === 'sign' && t.ref.get) { const nw = Object.keys(t.ref.get).some(k => !schFlags()[k]); Object.assign(EX.flags, t.ref.get); if (nw) showEventToast('🧩 PISTA ENCONTRADA', t.ref.t, 'Anótala: servirá para un puzzle', '#7c3aed', '#fde68a'); }
           if (school || t.ref.extra) {
             const ch = f && f.__chal; if (f) delete f.__chal; schAfterDialogue(f); refreshExHud(); if (ch) schChallenge(ch); else if (mini) startMini(mini); return;
           }
@@ -12190,7 +12366,7 @@ class StoryUI {
         const l = Math.hypot(dx, dz);
         if (l) {
           dx /= l; dz /= l; const sp = 5.4 * dt;
-          if (sch) { const nx = EX.x + dx * sp, nz = EX.z + dz * sp; if (!schColl(nx, EX.z, 0.4)) EX.x = nx; if (!schColl(EX.x, nz, 0.4)) EX.z = nz; }
+          if (sch) { const nx = EX.x + dx * sp, nz = EX.z + dz * sp; if (pzTryMove(nx, EX.z)) EX.x = nx; if (pzTryMove(EX.x, nz)) EX.z = nz; }
           else { const px = Math.max(-17, Math.min(17, EX.x + dx * sp)), pz = Math.max(-15, Math.min(17, EX.z + dz * sp)); const blk = (x, z) => x < -7.9 && z < -4.6; if (!blk(px, EX.z)) EX.x = px; if (!blk(EX.x, pz)) EX.z = pz; }
           EX.face = Math.atan2(dx, dz);
         }
@@ -12198,7 +12374,7 @@ class StoryUI {
         const ox = schOx();
         me.mesh.position.set(EX.x + ox, l ? Math.abs(Math.sin(performance.now() * 0.012)) * 0.12 : 0, EX.z); me.mesh.rotation.y = EX.face;
         if (sch) {
-          const tt = performance.now() * 0.002;
+          const tt = performance.now() * 0.002; pzUpdate();
           EX.schNpcs.forEach(n => { const vis = exCond(n.cfg.show, schFlags()) && (n.cfg.fl || 1) === (EX.fl || 1); n.mesh.visible = vis; const sp2 = n.mesh.userData && n.mesh.userData.sprite; if (sp2) sp2.visible = vis && Math.hypot(n.cfg.x - EX.x, n.cfg.z - EX.z) < 6.5; });
           const fl = schFlags();
           EX.schItems.forEach(i => { const vis = exCond(i.cfg.show, fl) && !fl['got_' + i.cfg.id] && (i.cfg.fl || 1) === (EX.fl || 1); i.mesh.visible = vis; if (vis) { i.mesh.position.y = 0.9 + Math.sin(tt * 2 + i.cfg.x) * 0.12; i.mesh.rotation.y = tt; } });
@@ -12236,6 +12412,13 @@ class StoryUI {
         },
         onPauseChange: (isPaused) => {
           storyUI.showPauseMenu(isPaused);
+          try {
+            const old = document.getElementById('pause-hint-wrap'); if (old) old.remove();
+            const ft = document.getElementById('pause-footer-actions');
+            if (isPaused && EX && ft) { const w = document.createElement('div'); w.id = 'pause-hint-wrap'; w.className = 'pb-2';
+              w.innerHTML = '<button id="btn-pause-hint" type="button" class="w-full arcade-btn bg-[#eab308] text-[#18181b] font-sport uppercase font-extrabold text-base py-2.5 cursor-pointer">💡 PISTA</button><div id="pause-hint-txt" class="font-mono-tech text-[11px] font-bold mt-2 text-zinc-800"></div>';
+              ft.insertBefore(w, ft.firstChild); w.querySelector('#btn-pause-hint').onclick = () => { w.querySelector('#pause-hint-txt').textContent = pzHintText(); }; }
+          } catch (e) {}
           if (isPaused) {
             try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
           } else if (storyEngine.state === 'MATCH' && userSettings.pointerLock) {
@@ -13009,7 +13192,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb31';
+      const APP_VER = 's2-fb32';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'

@@ -1580,6 +1580,51 @@
             else if (kind === 'clap') { [0, 0.2, 0.4, 0.6, 0.82, 1.0].forEach(st => noise(st, 0.07, 0.35, 1500)); }
           } catch (e) {}
         },
+        // ---------- Sonido del modo historia (todo sintetizado) ----------
+        _sk() { return this.muted || !this.ctx || this.ctx.state === 'closed'; },
+        _tone(type, f0, f1, st, du, gv, lp) {
+          const C = this.ctx, t0 = C.currentTime + st, o = C.createOscillator(), g = C.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t0);
+          if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + du);
+          g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(gv, t0 + Math.min(0.012, du / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + du);
+          let n = o; if (lp) { const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); n = f; }
+          n.connect(g); g.connect(C.destination); o.start(t0); o.stop(t0 + du + 0.03);
+        },
+        _noise(st, du, gv, ftype, ff, q) {
+          const C = this.ctx, t0 = C.currentTime + st, len = Math.max(1, Math.floor(C.sampleRate * du));
+          if (!this._nb || this._nb.length < len) { this._nb = C.createBuffer(1, Math.max(len, Math.floor(C.sampleRate * 0.6)), C.sampleRate); const d = this._nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+          const src = C.createBufferSource(); src.buffer = this._nb; const f = C.createBiquadFilter(); f.type = ftype || 'bandpass'; f.frequency.value = ff || 1200; f.Q.value = q || 0.9;
+          const g = C.createGain(); g.gain.setValueAtTime(gv, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + du);
+          src.connect(f); f.connect(g); g.connect(C.destination); src.start(t0); src.stop(t0 + du + 0.02);
+        },
+        // voz "blablabla" por personaje: cada uno tiene su tono y timbre
+        babble(name) {
+          if (this._sk()) return;
+          try {
+            const now = performance.now(); if (this._bbT && now - this._bbT < 45) return; this._bbT = now;
+            const k = String(name || '').toLowerCase().replace(/[^a-záéíóúñ ]/g, '').trim();
+            if (!k || /^(narrador|\?+|nadie|sistema|tú|tu)$/.test(k)) return;
+            const V = { valerio: [118, 'sawtooth', 900], memo: [185, 'triangle', 1700], nacho: [255, 'square', 1500], jax: [215, 'sawtooth', 1300], papu: [390, 'triangle', 2600], karime: [330, 'triangle', 2200], dylan: [240, 'square', 1500], mauro: [200, 'triangle', 1600], pizarro: [150, 'sawtooth', 1000], chepe: [295, 'square', 1700], ernesto: [270, 'triangle', 1800], camila: [345, 'sine', 2600], amanda: [310, 'triangle', 2200], sebastián: [215, 'square', 1500], sebastian: [215, 'square', 1500], sibaja: [140, 'sawtooth', 950], corrales: [170, 'square', 1100], 'miss olga': [365, 'sine', 2600], olga: [365, 'sine', 2600], charlie: [180, 'triangle', 1500], newton: [410, 'square', 2000], celeste: [350, 'triangle', 2300], angel: [230, 'square', 1500], brian: [250, 'triangle', 1900] };
+            let v = V[k] || V[k.split(' ')[0]];
+            if (!v) { let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; v = [150 + (h % 230), ['triangle', 'square', 'sine', 'sawtooth'][(h >> 3) % 4], 1500]; }
+            const f = v[0] * (0.86 + Math.random() * 0.34);
+            this._tone(v[1], f, f * (0.92 + Math.random() * 0.16), 0, 0.075, v[1] === 'sine' ? 0.05 : 0.032, v[2]);
+          } catch (e) {}
+        },
+        playKey() { if (this._sk()) return; try { this._tone('square', 880, 0, 0, 0.05, 0.05, 3000); } catch (e) {} },
+        playKeyBad() { if (this._sk()) return; try { this._tone('sawtooth', 160, 110, 0, 0.32, 0.07, 700); this._tone('sawtooth', 150, 100, 0.18, 0.3, 0.06, 700); } catch (e) {} },
+        playKeyOk() { if (this._sk()) return; try { [660, 880, 1320].forEach((f, i) => this._tone('triangle', f, 0, i * 0.09, 0.2, 0.07, 4000)); } catch (e) {} },
+        playLocker() { if (this._sk()) return; try { this._noise(0, 0.07, 0.5, 'highpass', 2500); this._tone('sine', 150, 70, 0.03, 0.18, 0.2); this._tone('sawtooth', 520, 330, 0.12, 0.35, 0.035, 1400); this._noise(0.3, 0.1, 0.25, 'bandpass', 900); } catch (e) {} },
+        playVault() { if (this._sk()) return; try { for (let i = 0; i < 4; i++) this._noise(i * 0.12, 0.05, 0.4, 'highpass', 3000 + i * 400); this._tone('sine', 90, 45, 0.55, 0.5, 0.28); this._tone('sawtooth', 300, 180, 0.6, 0.5, 0.03, 900); } catch (e) {} },
+        playUnlock() { if (this._sk()) return; try { this._noise(0, 0.04, 0.45, 'highpass', 3500); this._noise(0.12, 0.04, 0.45, 'highpass', 4200); this._tone('sine', 140, 80, 0.2, 0.2, 0.2); this._tone('triangle', 988, 0, 0.3, 0.25, 0.06, 4000); } catch (e) {} },
+        playGateOpen() { if (this._sk()) return; try { this._noise(0, 0.05, 0.45, 'highpass', 3000); this._tone('sawtooth', 240, 410, 0.08, 0.55, 0.04, 1100); this._tone('sine', 110, 60, 0.6, 0.25, 0.2); } catch (e) {} },
+        playPickup() { if (this._sk()) return; try { this._tone('sine', 520, 980, 0, 0.1, 0.12); this._tone('triangle', 1318, 0, 0.09, 0.2, 0.07, 5000); } catch (e) {} },
+        playPaper() { if (this._sk()) return; try { this._noise(0, 0.16, 0.16, 'bandpass', 3200, 0.7); this._noise(0.1, 0.12, 0.12, 'bandpass', 2400, 0.7); } catch (e) {} },
+        playDoor() { if (this._sk()) return; try { this._tone('sawtooth', 190, 260, 0, 0.4, 0.03, 900); this._noise(0.3, 0.07, 0.4, 'lowpass', 600); this._tone('sine', 95, 55, 0.3, 0.18, 0.22); } catch (e) {} },
+        playStairs() { if (this._sk()) return; try { for (let i = 0; i < 5; i++) this._noise(i * 0.13, 0.05, 0.28, 'lowpass', 1100 + (i % 2) * 300); } catch (e) {} },
+        playVend() { if (this._sk()) return; try { this._tone('square', 95, 105, 0, 0.5, 0.025, 500); this._noise(0.2, 0.05, 0.3, 'highpass', 2200); this._tone('sine', 120, 55, 0.75, 0.2, 0.22); this._noise(0.78, 0.08, 0.3, 'lowpass', 800); } catch (e) {} },
+        playStep(school) {
+          if (this._sk()) return; try { if (school) this._noise(0, 0.035, 0.1, 'bandpass', 1500 + Math.random() * 500, 1.2); else this._noise(0, 0.05, 0.07, 'lowpass', 500 + Math.random() * 250); } catch (e) {}
+        },
         playSaveChime() {
           if (this.muted || !this.ctx) return;
           try {
@@ -10294,6 +10339,7 @@ class StoryEngine {
     this.flags = {};
     if (season === 2 && typeof s1LoadCarry === 'function') { try { Object.assign(this.flags, s1LoadCarry()); } catch (e) {} }
     this.playTimeSeconds = 0;
+    try { localStorage.removeItem('cuadros3d_ex_ckpt'); } catch (e) {}
     this.autoSave();
     this.executeStep();
   }
@@ -10383,12 +10429,14 @@ class StoryEngine {
     this.stepIndex = 0;
     this.flags = { ...(flags || {}) };
     this.playTimeSeconds = 0;
+    try { localStorage.removeItem('cuadros3d_ex_ckpt'); } catch (e) {}
     this.autoSave();
     this.executeStep();
   }
 
   advanceStep() {
     this.stepIndex++;
+    try { this.autoSave(); } catch (e) {}
     this.executeStep();
   }
 
@@ -10439,6 +10487,7 @@ class StoryEngine {
       savedAt: new Date().toLocaleString()
     };
     localStorage.setItem(`${SAVE_KEY_PREFIX}${slotIndex}`, JSON.stringify(saveObject));
+    if (slotIndex === 0) { try { window.cloudDirty && window.cloudDirty(); } catch (e) {} }
     return saveObject;
   }
 
@@ -10896,8 +10945,10 @@ class StoryUI {
         textEl.textContent = full; afterType();
         return true;
       };
+      let bt = 0;
       typingTimer = this._dlgTimer = setInterval(() => {
         i += 2;
+        if (++bt % 3 === 1 && /\S/.test(full[i - 1] || '')) { try { sfx.babble(node.speaker); } catch (e) {} }
         if (i >= full.length) { clearInterval(typingTimer); typingTimer = null; textEl.textContent = full; afterType(); }
         else textEl.textContent = full.slice(0, i);
       }, 22);
@@ -12253,6 +12304,7 @@ class StoryUI {
         b.onclick = (e) => { e.stopPropagation(); invOpen(); }; document.body.appendChild(b); invScan(true);
       }
       function invOpen() {
+        try { sfx.playPaper(); } catch (e) {}
         const old = document.getElementById('inv-ov'); if (old) old.remove(); const f = schFlags(), held = invHeld(f);
         let seen = {}; try { seen = JSON.parse(localStorage.getItem('cuadros3d_invseen') || '{}'); } catch (e) {} const fresh = {}; held.forEach(i => { fresh[i.id] = !seen[i.id]; seen[i.id] = 1; }); try { localStorage.setItem('cuadros3d_invseen', JSON.stringify(seen)); } catch (e) {} invScan(true);
         const o = document.createElement('div'); o.id = 'inv-ov'; o.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(10,10,20,.84);display:flex;align-items:center;justify-content:center;padding:8px;font-family:Inter,sans-serif';
@@ -12410,8 +12462,9 @@ class StoryUI {
       function pzGateOpen(g) { return pzDone(g.id) || g.auto(schFlags()); }
       function pzGateHit(x, z, r, fl) { for (const g of PZ_GATES) if (g.fl === fl && !pzGateOpen(g) && x > g.r.x0 - r && x < g.r.x1 + r && z > g.r.z0 - r && z < g.r.z1 + r) return true; return false; }
       function pzBoxHit(x, z, r, self) { if (!PZB.on) return false; for (const b of PZB.list) if (b !== self && Math.abs(x - b.x) < 0.48 + r && Math.abs(z - b.z) < 0.48 + r) return true; return false; }
+      function pzSfx(id) { const q = PZ[id] || {}; if (q.kind === 'code') (id === 'safe' ? sfx.playVault() : sfx.playLocker()); else if (q.kind === 'use') sfx.playUnlock(); else sfx.playGateOpen(); setTimeout(() => { try { sfx.playSaveChime(); } catch (e) {} }, 450); }
       function pzSolve(id, extra) {
-        if (pzDone(id)) return; const q = PZ[id], fl = schFlags(); EX.flags['pz_' + id] = 1; EX.flags.pz_n = Number(fl.pz_n || 0) + 1;
+        if (pzDone(id)) return; try { pzSfx(id); } catch (e) {} const q = PZ[id], fl = schFlags(); EX.flags['pz_' + id] = 1; EX.flags.pz_n = Number(fl.pz_n || 0) + 1;
         const o = {}; Object.keys((q.rw && q.rw.set) || {}).forEach(k => { if (k[0] === '+') { const kk = k.slice(1); o[kk] = Number(fl[kk] || 0) + q.rw.set[k]; } else o[k] = q.rw.set[k]; }); Object.assign(EX.flags, o);
         try { if (window.ecoAdd) window.ecoAdd(q.rw.c); progAddXP(q.rw.xp); } catch (e) {} albumSeen('puz');
         showEventToast('🧩 PUZZLE RESUELTO', q.t, '+' + q.rw.c + ' monedas · +' + q.rw.xp + ' XP', '#7c3aed', '#fde68a');
@@ -12487,19 +12540,19 @@ class StoryUI {
         if (!exCond(q.need, f)) { showEventToast('🔒 ' + q.t.toUpperCase(), q.nomsg || 'Te falta algo para usar esto', 'Busca en el colegio y habla con los demás', '#374151', '#fde68a'); EX._act = (EX._act || 0) + 0; return; }
         sfx.init(); try { sfx.playSecretKick && sfx.playSecretKick(); } catch (e) {} showEventToast('✨ ' + q.t.toUpperCase(), q.okmsg || 'Lo lograste', '', '#15803d', '#fde68a'); pzSolve(id); if (id === 'labsw') setTimeout(() => showEventToast('🗄️ GABINETE ABIERTO', 'Algo se abrió en el laboratorio', 'Busca cerca del esqueleto', '#1d4ed8', '#fde68a'), 2600);
       }
-      function pzKeypad(id) {
-        const q = PZ[id], f = schFlags(), n = q.code.length; let v = ''; storyEngine.state = 'DIALOGUE'; EX.busy = true;
+      function pzKeypad(id, v0) {
+        const q = PZ[id], f = schFlags(), n = q.code.length; let v = String(v0 || '').slice(0, n); storyEngine.state = 'DIALOGUE'; EX.busy = true;
         const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9400;background:rgba(10,10,20,.8);display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;padding:8px';
         const clue = q.noreveal ? (q.clues.filter((k, i) => q.clues.indexOf(k) === i && f[k]).length + '/' + new Set(q.clues).size) : q.clues.map((k, i) => f[k] ? q.code[i] : '?').join(' · ');
         o.innerHTML = '<div style="background:#f5f2eb;border:4px solid #18181b;box-shadow:6px 6px 0 #18181b;padding:14px;width:min(92vw,300px);text-align:center"><b style="font-size:16px">' + (id === 'safe' ? '🔐 ' : '🔢 ') + q.t + '</b><div style="font-size:11px;color:#52525b;margin:4px 0">Pistas encontradas: <b>' + clue + '</b></div><div id="pk-d" style="font:800 30px monospace;letter-spacing:8px;background:#111827;color:#4ade80;padding:6px;margin:6px 0;min-height:48px">' + '_'.repeat(n) + '</div><div id="pk-g" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div><button id="pk-x" style="margin-top:8px;font:800 12px Inter;border:3px solid #18181b;background:#fff;padding:4px 14px;cursor:pointer">Cerrar</button></div>';
         document.body.appendChild(o); const disp = o.querySelector('#pk-d'), grid = o.querySelector('#pk-g');
-        const close = () => { o.remove(); if (EX) { EX.busy = false; storyEngine.state = 'EXPLORE'; } };
-        const upd = () => { disp.textContent = q.pad ? (v.split('').map(c => q.pad[c]).join(' ') + ' ' + '_ '.repeat(Math.max(0, n - v.length))).trim() : (v + '_'.repeat(n)).slice(0, n).split('').join(' '); };
-        const key = (lbl, fn, bg) => { const b = document.createElement('button'); b.textContent = lbl; b.style.cssText = 'font:800 20px Inter;padding:10px 0;border:3px solid #18181b;background:' + (bg || '#fff') + ';cursor:pointer;touch-action:manipulation'; b.onclick = fn; grid.appendChild(b); };
+        const close = () => { window.__pkOpen = null; o.remove(); if (EX) { EX.busy = false; storyEngine.state = 'EXPLORE'; } };
+        const upd = () => { window.__pkOpen = { id, v }; disp.textContent = q.pad ? (v.split('').map(c => q.pad[c]).join(' ') + ' ' + '_ '.repeat(Math.max(0, n - v.length))).trim() : (v + '_'.repeat(n)).slice(0, n).split('').join(' '); };
+        const key = (lbl, fn, bg) => { const b = document.createElement('button'); b.textContent = lbl; b.style.cssText = 'font:800 20px Inter;padding:10px 0;border:3px solid #18181b;background:' + (bg || '#fff') + ';cursor:pointer;touch-action:manipulation'; b.onclick = () => { if (lbl !== 'OK') { try { sfx.playKey(); } catch (e) {} } fn(); }; grid.appendChild(b); };
         if (q.pad) { q.pad.forEach((lb, i) => key(lb, () => { if (v.length < n) { v += i; upd(); } })); key('⌫', () => { v = v.slice(0, -1); upd(); }, '#fecaca'); }
         else { for (let i = 1; i <= 9; i++) key(String(i), () => { if (v.length < n) { v += i; upd(); } });
         key('⌫', () => { v = v.slice(0, -1); upd(); }, '#fecaca'); key('0', () => { if (v.length < n) { v += '0'; upd(); } }); }
-        key('OK', () => { if (v === q.code) { close(); pzSolve(id); } else { v = ''; upd(); disp.style.color = '#f87171'; setTimeout(() => { disp.style.color = '#4ade80'; }, 500); showEventToast('❌ CÓDIGO INCORRECTO', q.t, 'Revisa las pistas', '#991b1b', '#fde047'); } }, '#bbf7d0');
+        key('OK', () => { if (v === q.code) { try { sfx.playKeyOk(); } catch (e) {} close(); pzSolve(id); } else { try { sfx.playKeyBad(); } catch (e) {} v = ''; upd(); disp.style.color = '#f87171'; setTimeout(() => { disp.style.color = '#4ade80'; }, 500); showEventToast('❌ CÓDIGO INCORRECTO', q.t, 'Revisa las pistas', '#991b1b', '#fde047'); } }, '#bbf7d0');
         o.querySelector('#pk-x').onclick = close; upd();
       }
       // ---- pistas ----
@@ -12679,6 +12732,7 @@ class StoryUI {
         if (EX._sky !== want) { EX._sky = want; scene.background.setHex(want); scene.fog.color.setHex(want); }
       }
       function schGo(st) {
+        try { sfx.playStairs(); } catch (e) {}
         schFade(() => {
           if (st.to === 2) { schBuild(2); pzBuild(2); }
           EX.fl = st.to; EX.x = st.sx; EX.z = st.sz; EX.face = st.to === 2 ? Math.PI : 0;
@@ -12688,6 +12742,7 @@ class StoryUI {
         });
       }
       function schEnter() {
+        try { sfx.playDoor(); } catch (e) {}
         schBuild(); pzBuild(1); SCH.group.visible = false; schFade(() => {
           schNpcMeshes(); EX.zone = 'school'; EX.fl = 1; EX._sky = null; if (SCH2.group) SCH2.group.visible = false; EX.px = EX.x; EX.pz = EX.z; EX.x = SCH_SPAWN.x; EX.z = SCH_SPAWN.z; EX.face = Math.PI / 2;
           EX.npcs.forEach(n => n.mesh.visible = false); if (schDoorMesh) schDoorMesh.visible = false; SCH.group.visible = true; schLook(true);
@@ -12696,6 +12751,7 @@ class StoryUI {
         });
       }
       function schLeave() {
+        try { sfx.playDoor(); } catch (e) {}
         schFade(() => {
           if (SCH.group) SCH.group.visible = false; if (SCH2.group) SCH2.group.visible = false; EX.zone = 'patio'; EX.fl = 1; EX.x = -6.4; EX.z = SCH_DOOR.z; EX.face = Math.PI / 2;
           EX.npcs.forEach(n => n.mesh.visible = true); if (schDoorMesh) schDoorMesh.visible = true;
@@ -12719,6 +12775,7 @@ class StoryUI {
         const fl = schFlags(); if (!fl.sqr_stars && [1, 2, 3, 4, 5].every(i => fl['star_' + i])) { EX.flags.sqr_stars = 1; try { if (window.ecoAdd) window.ecoAdd(100); progAddXP(60); } catch (e) {} showEventToast('⭐ ¡5 DE 5 ESTRELLAS!', 'Conoces cada rincón del colegio', '+100 monedas · +60 XP', '#a16207', '#fde047'); }
       }
       function schPick(it) {
+        try { sfx.playPickup(); } catch (e) {}
         const c = it.cfg, fl = schFlags(); EX.flags['got_' + c.id] = 1;
         if (c.get) Object.assign(EX.flags, c.get);
         if (c.inc) { const n = Number(fl[c.inc] || 0) + 1; EX.flags[c.inc] = n; if (n >= c.need && c.then) Object.assign(EX.flags, c.then); }
@@ -12790,6 +12847,7 @@ class StoryUI {
         else exUI('🎯 ' + String(EX.step.objective).split(/[:.]/)[0].slice(0, 38) + ' <span style="opacity:.7">(' + done + '/' + req.length + ')</span>');
       }
       function startExplore(step, chapter, flags, done) {
+        const done0 = done; done = (f) => { try { if (EX) EX.ckDone = true; clearInterval(EX_ckT); } catch (e) {} exCkptClear(); if (done0) done0(f); };
         endExplore(); clearCast(); setBrianSkin(); sfx.init(); applyTheme('patio'); epicPreload();
         players.forEach((p, i) => { if (i) { p.outOfMatch = true; p.mesh.visible = false; } });
         const me = players[0]; me.outOfMatch = false; me.mesh.visible = true;
@@ -12799,8 +12857,42 @@ class StoryUI {
         list.forEach(n => EX.npcs.push({ ...n, mesh: spawnNpc(n.name, n.x, n.z) }));
         EX.schAllowed = true; schDoorEnsure().visible = true; albumBtn(); pzHintBtn(); invBtn(); PZB.locked = false; if (PZB.list.length) pzBoxesReset(pzDone('cajas'));
         setScreenState('STORY'); storyUI.hideAllOverlays(); storyUI.setChapterBadge(chapter, 'Explora'); refreshExHud();
+        exCkptBegin();
+      }
+      // ---- guardado a mitad del capítulo (posición, piso, puzzles, objetos, keypad abierto) ----
+      let EX_ckT = 0; const EXCK = 'cuadros3d_ex_ckpt';
+      function exCkptClear() { try { localStorage.removeItem(EXCK); } catch (e) {} try { if (window.cloudDirty) window.cloudDirty(); } catch (e) {} }
+      function exCkptSave() {
+        if (!EX || !EX.step || EX.ckDone || EX._restoring) return;
+        try {
+          const se = storyEngine;
+          const o = { v: 1, season: se.season, ci: se.chapterIndex, si: se.stepIndex, flags: EX.flags, sflags: se.flags, talked: EX.talked, zone: EX.zone, fl: EX.fl || 1, x: +EX.x.toFixed(2), z: +EX.z.toFixed(2), px: EX.px, pz: EX.pz, face: EX.face, pzs: EX.pzs || null, pk: window.__pkOpen || null };
+          const str = JSON.stringify(o); if (str === EX._ck) return; EX._ck = str; o.ts = Date.now();
+          localStorage.setItem(EXCK, JSON.stringify(o)); if (window.cloudDirty) window.cloudDirty();
+        } catch (e) {}
+      }
+      function exCkptBegin() {
+        clearInterval(EX_ckT); EX_ckT = setInterval(exCkptSave, 3000);
+        let c = null; try { c = JSON.parse(localStorage.getItem(EXCK) || 'null'); } catch (e) {}
+        if (!c) return; const se = storyEngine;
+        if (c.season !== se.season || c.ci !== se.chapterIndex || c.si !== se.stepIndex) { exCkptClear(); return; }
+        EX._restoring = true;
+        Object.assign(se.flags, c.sflags || {}); EX.flags = c.flags || {}; EX.talked = c.talked || {}; if (c.pzs) EX.pzs = c.pzs;
+        const finish = () => {
+          if (!EX) return; EX.x = c.x; EX.z = c.z; if (c.face != null) EX.face = c.face;
+          if (c.zone === 'school') { EX.px = c.px; EX.pz = c.pz; const ox = schOx(); camera.position.set(ox + EX.x, 9.5, EX.z + 6.5); camera.lookAt(ox + EX.x, 0.8, EX.z - 1); }
+          try { pzUpdate(); } catch (e) {} refreshExHud(); EX._restoring = false;
+          showEventToast('↩️ PROGRESO RECUPERADO', 'Seguiste donde lo dejaste', '', '#1d4ed8', '#fde68a');
+          if (c.pk && PZ[c.pk.id] && !pzDone(c.pk.id)) setTimeout(() => { if (EX && !EX.busy) pzKeypad(c.pk.id, c.pk.v); }, 500);
+        };
+        const waitFor = (cond, cb, n = 40) => { if (!EX) return; if (cond()) cb(); else if (n > 0) setTimeout(() => waitFor(cond, cb, n - 1), 150); else EX._restoring = false; };
+        if (c.zone === 'school') {
+          schEnter();
+          waitFor(() => EX.zone === 'school' && !EX.busy, () => { if (c.fl === 2) { const st = SCH_STAIRS.find(q => q.to === 2); schGo(st); waitFor(() => EX.fl === 2 && !EX.busy, finish); } else finish(); });
+        } else finish();
       }
       function endExplore() {
+        try { exCkptSave(); clearInterval(EX_ckT); } catch (e) {}
         EXJOY.x = 0; EXJOY.y = 0; EXJOY.tid = null;
         if (!EX) return; EX.npcs.forEach(n => scene.remove(n.mesh));
         if (EX.schNpcs) { EX.schNpcs.forEach(n => scene.remove(n.mesh)); EX.schItems.forEach(i => scene.remove(i.mesh)); }
@@ -12826,7 +12918,7 @@ class StoryUI {
         let dlg, mesh, tk = null, school = false, nm = null;
         if (t.kind === 'npc') { dlg = t.ref.dlg; mesh = t.ref.mesh; tk = t.ref.name; nm = tk; }
         else if (t.kind === 'snpc') { dlg = t.ref.cfg.dlg; mesh = t.ref.mesh; school = true; nm = t.ref.cfg.n; }
-        else { dlg = SCH_SIGNS_DL[t.ref.id]; school = true; }
+        else { dlg = SCH_SIGNS_DL[t.ref.id]; school = true; try { if (t.ref.id === 'maq') sfx.playVend(); else sfx.playPaper(); } catch (e) {} }
         if (mesh) mesh.rotation.y = Math.atan2(EX.x - (mesh.position.x - (school ? schOx() : 0)), EX.z - mesh.position.z);
         if (nm) albumChar(nm);
         const fin = (f) => {
@@ -12859,6 +12951,7 @@ class StoryUI {
           if (sch) { const nx = EX.x + dx * sp, nz = EX.z + dz * sp; if (pzTryMove(nx, EX.z)) EX.x = nx; if (pzTryMove(EX.x, nz)) EX.z = nz; }
           else { const px = Math.max(-17, Math.min(17, EX.x + dx * sp)), pz = Math.max(-15, Math.min(17, EX.z + dz * sp)); const blk = (x, z) => x < -7.9 && z < -4.6; if (!blk(px, EX.z)) EX.x = px; if (!blk(EX.x, pz)) EX.z = pz; }
           EX.face = Math.atan2(dx, dz);
+          if (on) { EX._stT = (EX._stT || 0) + dt; if (EX._stT > 0.34) { EX._stT = 0; try { sfx.playStep(sch); } catch (e) {} } }
         }
         hideOthers(); me.mesh.visible = true; me.x = EX.x; me.z = EX.z;
         const ox = schOx();
@@ -13682,7 +13775,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb59';
+      const APP_VER = 's2-fb61';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -13722,7 +13815,8 @@ class StoryUI {
               FB.user = u;
               try { localStorage.setItem('cuadros3d_fb_signed', u ? '1' : ''); } catch (e) {}
               if (window.__acctDraw) window.__acctDraw();
-              if (u) { ensureWeek(); cloudSync(false).catch(() => {}); if (window.socStart) window.socStart(); } else if (window.socStop) window.socStop();
+              if (FB._lst) { try { FB._lst.off(); } catch (e) {} FB._lst = null; }
+              if (u) { ensureWeek(); cloudSync(false).catch(() => {}); if (window.socStart) window.socStart(); try { FB._lst = FB.db.ref('users/' + u.uid + '/save/ts'); FB._lst.on('value', sn => { const t = sn.val(); if (t && t !== FB.myTs && !(prog.cloud && prog.cloud.ts === t)) window.__cloudStale = true; }); } catch (e) {} } else if (window.socStop) window.socStop();
               if (first) { first = false; resolve(); }
             });
           }))
@@ -13829,22 +13923,47 @@ class StoryUI {
 
       // ---------- Nube ----------
       const hasProgress = () => prog.xp > 0 || prog.c.matches > 0;
+      // --- historia en la nube: partida, progreso de capítulos, arrastre de la T1 y checkpoint a mitad de capítulo ---
+      const pj = x => { try { return JSON.parse(x); } catch (e) { return null; } };
+      const canon = o => JSON.stringify(o, function (k, v) { if (k === 'cloud') return undefined; return v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, kk) => (r[kk] = v[kk], r), {}) : v; });
+      const storyCanon = pk => canon({ slot: pj(pk.slot), sp: pj(pk.sp), carry: pj(pk.carry), ck: pj(pk.ck) });
+      function storyCloudPack() { const g = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }; return { slot: g(SAVE_KEY_PREFIX + '0'), sp: g(SP_KEY), carry: g('cuadros3d_s1carry'), ck: g('cuadros3d_ex_ckpt') }; }
+      function storyCloudApply(pk) {
+        if (!pk) return; const st = (k, v) => { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+        st(SAVE_KEY_PREFIX + '0', pk.slot); st(SP_KEY, pk.sp); st('cuadros3d_s1carry', pk.carry); st('cuadros3d_ex_ckpt', pk.ck);
+      }
+      function storyMerge(a, b) {
+        a = a || {}; b = b || {};
+        const rank = x => { const o = pj(x); return o ? (o.season || 1) * 1e6 + (o.chapterIndex || 0) * 1e3 + (o.stepIndex || 0) : -1; };
+        const nf = x => { const o = pj(x); return o && o.flags ? Object.keys(o.flags).length : 0; };
+        const ra = rank(a.slot), rb = rank(b.slot);
+        const pickB = rb > ra || (rb === ra && nf(b.slot) > nf(a.slot));
+        const slot = pickB ? b.slot : a.slot;
+        const sp = {}; const pa = pj(a.sp) || {}, pb = pj(b.sp) || {};
+        new Set(Object.keys(pa).concat(Object.keys(pb))).forEach(k => { const d = new Set(((pa[k] || {}).done || []).concat((pb[k] || {}).done || [])); sp[k] = Object.assign({}, pa[k], pb[k], { done: [...d].sort((x, y) => x - y) }); });
+        const ca = pj(a.carry) || {}, cb = pj(b.carry) || {};
+        const carry = Object.keys(cb).length > Object.keys(ca).length ? b.carry : a.carry;
+        const so = pj(slot); const ok = c => { const o = pj(c); return !!(o && so && o.season === so.season && o.ci === so.chapterIndex && o.si === so.stepIndex); };
+        const cand = [a.ck, b.ck].filter(ok).sort((x, y) => (pj(y).ts || 0) - (pj(x).ts || 0));
+        return { slot: slot || null, sp: Object.keys(sp).length ? JSON.stringify(sp) : null, carry: carry || null, ck: cand[0] || null };
+      }
       function cloudPayload() {
         return { v: 1, ts: Date.now(), xp: prog.xp, level: progLevelInfo(prog.xp).level,
-          data: JSON.stringify({ prog, style: userSettings.style || {}, avatar: userSettings.avatar || {}, touchLayout: userSettings.touchLayout || null }) };
+          data: JSON.stringify({ prog, style: userSettings.style || {}, avatar: userSettings.avatar || {}, touchLayout: userSettings.touchLayout || null, story: storyCloudPack() }) };
       }
       let cloudTimer = null;
       const BAK_KEY = 'cuadros3d_prog_bak';
       function progBackup(why) { try { if (!hasProgress()) return; const b = JSON.parse(localStorage.getItem(BAK_KEY) || '[]'); if (why === 'inicio' && b[0] && Date.now() - b[0].ts < 6 * 3600e3) return; if (b.length >= 4) { let m = 0; b.forEach((x, i) => { if ((x.xp || 0) <= (b[m].xp || 0) && i !== 0) m = i; }); b.splice(b.length - 1, 1); } b.unshift({ ts: Date.now(), why, xp: prog.xp, own: Object.keys(prog.own || {}).length, prog, style: userSettings.style || {}, avatar: userSettings.avatar || {} }); localStorage.setItem(BAK_KEY, JSON.stringify(b.slice(0, 4))); } catch (e) {} }
       progBackup('inicio');
-      window.cloudDirty = () => { if (!FB.user || FB.syncing) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(() => cloudUpload().catch(() => {}), 15000); };
+      window.cloudDirty = () => { FB.dirty = true; if (!FB.user || FB.syncing) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(() => cloudUpload().catch(() => {}), 6000); };
       async function cloudUpload() {
         if (!FB.user) return false;
-        const pl = cloudPayload();
-        try { const old = (await FB.db.ref('users/' + FB.user.uid + '/save').once('value')).val(); if (old && old.ts !== pl.ts) { let od = null; try { od = JSON.parse(old.data); } catch (e) {} const oOwn = od && od.prog && od.prog.own ? Object.keys(od.prog.own).length : 0; if ((old.xp || 0) > pl.xp || oOwn > Object.keys(prog.own || {}).length) await FB.db.ref('users/' + FB.user.uid + '/save_bak').set(old); } } catch (e) {}
+        let pl = cloudPayload(), stale = false;
+        try { const old = (await FB.db.ref('users/' + FB.user.uid + '/save').once('value')).val(); if (old && !(prog.cloud && prog.cloud.uid === FB.user.uid && prog.cloud.ts === old.ts)) { try { const od2 = JSON.parse(old.data); const mp = mergeProg(prog, od2.prog), ms = storyMerge(storyCloudPack(), od2.story || {}), cw = (od2.prog.xp || 0) > prog.xp; pl = { v: 1, ts: Date.now(), xp: mp.xp, level: progLevelInfo(mp.xp).level, data: JSON.stringify({ prog: mp, style: cw && od2.style ? od2.style : (userSettings.style || {}), avatar: cw && od2.avatar ? od2.avatar : (userSettings.avatar || {}), touchLayout: od2.touchLayout || userSettings.touchLayout || null, story: ms }) }; stale = true; } catch (e) {} } if (old && old.ts !== pl.ts) { let od = null; try { od = JSON.parse(old.data); } catch (e) {} const oOwn = od && od.prog && od.prog.own ? Object.keys(od.prog.own).length : 0; if ((old.xp || 0) > pl.xp || oOwn > Object.keys(prog.own || {}).length) await FB.db.ref('users/' + FB.user.uid + '/save_bak').set(old); } } catch (e) {}
+        FB.myTs = pl.ts;
         await FB.db.ref('users/' + FB.user.uid + '/save').set(pl);
-        prog.cloud = { uid: FB.user.uid, ts: pl.ts };
-        try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {}
+        FB.dirty = false;
+        if (stale) window.__cloudStale = true; else { prog.cloud = { uid: FB.user.uid, ts: pl.ts }; try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {} }
         FB.lastSync = Date.now();
         if (window.__acctDraw) window.__acctDraw();
         return true;
@@ -13861,7 +13980,7 @@ class StoryUI {
         out.own = Object.assign({}, lo.own, out.own);
         out.vb = out.vb || {}; Object.keys(lo.vb || {}).forEach(k => { out.vb[k] = Math.max(out.vb[k] || 0, lo.vb[k] || 0); });
         out.ev = Object.assign({}, lo.ev, out.ev);
-        if (lo.eco || out.eco) { const A = out.eco || {}, B = lo.eco || {}; out.eco = Object.assign({}, B, A); out.eco.owned = Object.assign({}, B.owned, A.owned); out.eco.earned = Math.max(A.earned || 0, B.earned || 0); out.eco.coins = (A.earned || 0) >= (B.earned || 0) ? (A.coins || 0) : (B.coins || 0); }
+        if (lo.eco || out.eco) { const A = out.eco || {}, B = lo.eco || {}; out.eco = Object.assign({}, B, A); out.eco.owned = Object.assign({}, B.owned, A.owned); out.eco.earned = Math.max(A.earned || 0, B.earned || 0); const spA = Math.max(0, (A.earned || 0) - (A.coins || 0)), spB = Math.max(0, (B.earned || 0) - (B.coins || 0)); out.eco.coins = Math.max(0, out.eco.earned - Math.max(spA, spB)); }
         if (lo.streak && (!out.streak || (lo.streak.last || 0) > (out.streak.last || 0))) { const best = Math.max((out.streak && out.streak.best) || 0, lo.streak.best || 0); out.streak = Object.assign({}, lo.streak); out.streak.best = best; }
         return out;
       }
@@ -13872,6 +13991,7 @@ class StoryUI {
         if (cd.style) userSettings.style = cd.style;
         if (cd.avatar) userSettings.avatar = Object.assign(userSettings.avatar || {}, cd.avatar);
         if (cd.touchLayout) userSettings.touchLayout = cd.touchLayout;
+        if (cd.story) storyCloudApply(cd.story);
         try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {}
         saveSettings();
         setTimeout(() => location.reload(), 300);
@@ -13884,11 +14004,27 @@ class StoryUI {
           if (!c) { await cloudUpload(); return; }
           let cd; try { cd = JSON.parse(c.data); } catch (e) { await cloudUpload(); return; }
           const linked = prog.cloud && prog.cloud.uid === FB.user.uid && prog.cloud.ts === c.ts;
-          if (linked) { await cloudUpload(); return; }
-          if (!hasProgress()) { applyCloudData(cd, c.ts); return; }
-          cloudConflict(c, cd);
+          if (linked) { if (FB.dirty) await cloudUpload(); return; }
+          if (!hasProgress() && !localStorage.getItem(SAVE_KEY_PREFIX + '0')) { applyCloudData(cd, c.ts); return; }
+          await cloudAutoMerge(c, cd);
         } catch (e) { FB.err = fbErrText(e); if (manual) progPill('☁️ ' + FB.err); }
         finally { FB.syncing = false; if (window.__acctDraw) window.__acctDraw(); }
+      }
+      async function cloudAutoMerge(c, cd) {
+        const lp = prog, cp = cd.prog, lpk = storyCloudPack();
+        const mp = mergeProg(lp, cp), ms = storyMerge(lpk, cd.story || {});
+        const eqCloud = canon(mp) === canon(cp) && storyCanon(ms) === storyCanon(cd.story || {});
+        const eqLocal = canon(mp) === canon(lp) && storyCanon(ms) === storyCanon(lpk);
+        if (eqCloud) { if (eqLocal) { prog.cloud = { uid: FB.user.uid, ts: c.ts }; try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {} } else applyCloudData(cd, c.ts); return; }
+        progBackup('antes de combinar');
+        const cw = (cp.xp || 0) >= (lp.xp || 0);
+        prog = { ...progDefault(), ...mp, c: { ...progDefault().c, ...(mp.c || {}) } };
+        prog.cloud = { uid: FB.user.uid, ts: c.ts };
+        if (cw) { if (cd.style) userSettings.style = cd.style; if (cd.avatar) userSettings.avatar = Object.assign(userSettings.avatar || {}, cd.avatar); }
+        if (cd.touchLayout && !userSettings.touchLayout) userSettings.touchLayout = cd.touchLayout;
+        storyCloudApply(ms); try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {} saveSettings();
+        await cloudUpload();
+        if (!eqLocal) { progPill('☁️ ' + T('Progreso sincronizado', 'Progress synced')); setTimeout(() => location.reload(), 600); }
       }
       function cloudConflict(c, cd) {
         const o = progOverlay('cloud-overlay');
@@ -13915,6 +14051,10 @@ class StoryUI {
         });
       }
 
+      // sincronización continua: al volver a la app, al guardarse en otro dispositivo y al salir
+      setInterval(() => { try { if (window.__cloudStale && FB.user && !FB.syncing && !document.hidden && game.screenState === 'MAIN_MENU') cloudSync(false).catch(() => {}); } catch (e) {} }, 4000);
+      document.addEventListener('visibilitychange', () => { try { if (document.hidden) { if (FB.user && FB.dirty) { clearTimeout(cloudTimer); cloudUpload().catch(() => {}); } } else if (FB.user) window.__cloudStale = true; } catch (e) {} });
+      window.addEventListener('pagehide', () => { try { if (FB.user && FB.dirty) cloudUpload(); } catch (e) {} });
       // ---------- Cuenta ----------
       function openAccount() {
         const o = progOverlay('acct-overlay');

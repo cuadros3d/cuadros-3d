@@ -11715,6 +11715,9 @@ class StoryUI {
  dylan:{t:'Reto de reflejos',o:'Gana la partida contra Dylan',opp:'Dylan',spd:1.0,rea:1.0,agg:0.8,ball:1.2,lives:3,ai:3,size:2,c:60,xp:40,theme:'atardecer'}
       };
       const SCH_ITEMS = [
+       {id:'guante',k:'note',x:-21.4,z:38.8,show:'_s=1&_c>=2',get:{inv_guante:1},msg:'Un guante de portero viejo, bajo la banca 🧤'},
+       {id:'banderin2',k:'note',x:-9.0,z:14.0,show:'_s=1&_c>=3',get:{inv_banderin2:1},msg:'Una bandera pequeña, enrollada y con olor a bodega 🇨🇷'},
+       {id:'lamina',k:'note',fl:2,x:-6.5,z:-1.6,show:'_s=2',get:{inv_lamina:1},msg:'Una lámina de vidrio con una etiqueta de Miss Olga 🔬'},
        {id:'libreta',k:'note',x:1.8,z:-5.5,show:'_s=1&_c>=4',get:{inv_libreta:1},msg:'Una libreta olvidada entre los casilleros 📓'},
        {id:'cuerda',k:'key',x:-12.6,z:-22.4,show:'_s=1&_c>=6',get:{inv_cuerda:1},msg:'Una cuerda de guitarra nueva, en una repisa 🎸'},
        {id:'cintacorta',k:'note',x:-11.2,z:-21.6,show:'_s=2&_c>=4',get:{inv_cintacorta:1},msg:'Un trozo de la cinta del entrenador, cortado a tijera 🎞️'},
@@ -11756,8 +11759,6 @@ class StoryUI {
       const SCH_SIGNS = [
        {id:'stairs',x:0,z:-31.0,r:2.2,t:'Escaleras',s:1,lines:['Las escaleras al segundo piso están cerradas con una cinta: «SEGUNDO PISO — PRÓXIMAMENTE. Biblioteca, laboratorio y azotea. Se abre en la Temporada 2».',[B,"Algún día subiré. Por ahora, bastante tengo con el patio."]]},
        {id:'plano',x:1.4,z:-3.0,r:1.7,t:'Plano de evacuación',lines:['«Usted está aquí.»',[B,"Yo también estoy aquí. Gracias por la confirmación."]]},
-       {id:'fila',s:1,x:9.7,z:-23.2,r:2.2,t:'Placas del comedor',lines:['Cuatro placas con nombre en el piso. Un cartelito: «Fila del comedor. Pise los nombres en el orden de la fila: del primero al último».'],get:{}},
-       {id:'bandera',s:1,x:12.4,z:-17.4,r:2.2,t:'Placas del acto cívico',lines:['Tres placas de colores. Un cartel viejo: «Acto cívico: se pisa de afuera hacia adentro, como se lee nuestra bandera».'],get:{}},
        {id:'poema1',s:1,x:-6.0,z:-12.5,r:2.2,t:'Verso en la pared',lines:['Alguien escribió con tiza en la pared: «Cuando cae la noche, la luna manda primero. Después llega el sol que la despide».'],get:{clue_p1:1}},
        {id:'poema2',s:1,x:14.0,z:-12.5,r:2.2,t:'Verso en la pared',lines:['Otra línea, con la misma letra: «Luego suena la campana del recreo, y al final brilla la estrella del patio».'],get:{clue_p2:1}},
        {id:'mural1',s:1,x:-1.2,z:-23.0,r:2.2,t:'Mural de Papu',lines:['Un mural pintado con mangos: «Mi rival tuvo tres maestros. Primero le enseñaron a aguantar. Después, a reaccionar rápido. Al final, a pensar con la cabeza fría».'],get:{}},
@@ -11773,9 +11774,11 @@ class StoryUI {
        {id:'escenario',x:9.2,z:-31.0,r:2.2,t:'Escenario',lines:['Alguien dejó un micrófono sobre el escenario.',[B,"Probando, probando… Mejor lo dejo, que luego me toca cantar."]]},
        {id:'banoA',x:8.7,z:-5.0,r:1.8,t:'Baño de niños',lines:['El baño de niños huele a limón y a recreo. Hay un cartel: «Lávese las manos. Sí, usted».',[B,"Mensaje recibido."]]},
        {id:'banoB',x:13.3,z:-5.0,r:1.8,t:'Baño de niñas',lines:['Un cartel pegado en el espejo dice: «El patio se gana con calma, no con gritos».']},
+       {id:'recetachepe',s:1,x:-5.4,z:4.5,r:1.9,t:'Nota de Chepe',lines:['Una nota pegada con cinta, letra de Chepe: «Receta del jugo del campeón: 4 mangos, 2 limones…» El resto está rasgado.'],get:{clue_a1:1}},
+       {id:'recetachepe2',s:1,x:-14.4,z:4.6,r:1.9,t:'Nota junto a la nevera',lines:['Otra hoja, con la misma letra: «…y 1 pizca de sal. No más. Los números de la receta son los de la alacena. — Chepe».'],get:{clue_a2:1}},
        {id:'canchita',x:-3.6,z:21.0,r:2.2,t:'Cartel de la canchita',lines:['«CANCHITA DEL COLEGIO. Hoy: SACA PORTERO. Un tiro, un portero, tres vidas. Se juega con respeto».']},
  {id:'bibl',fl:2,x:-5.0,z:-0.5,r:1.9,t:'Mostrador de la biblioteca',lines:['Un cartel: «SILENCIO. Aquí se presta de todo, menos la paciencia de Miss Olga».',[B,"Entendido. Ni respiro."],'Pegado bajo el mostrador: «Caja fuerte, 1.er dígito: 7».'],get:{clue_s1:1}},
- {id:'pizlab',fl:2,x:13.8,z:-9.7,r:1.9,t:'Pizarra del laboratorio',lines:['La pizarra: «E = mc²», «F = m·a» y, en una esquina, con otra letra: «la pelota siempre sube… luego baja».','Una nota pegada: «Botones del piso del laboratorio: primero el AZUL, luego el ROJO y al final el VERDE».','Abajo, en un rincón: «Caja fuerte, 2.º dígito: 3».'],get:{clue_s2:1,clue_lab:1}},
+ {id:'pizlab',fl:2,x:13.8,z:-9.7,r:1.9,t:'Pizarra del laboratorio',lines:['La pizarra: «E = mc²», «F = m·a» y, en una esquina, con otra letra: «la pelota siempre sube… luego baja».','Una nota pegada: «Microscopio sin muestra. La lámina se quedó en la biblioteca. — Miss Olga».','Abajo, en un rincón: «Caja fuerte, 2.º dígito: 3».'],get:{clue_s2:1,clue_lab:1}},
  {id:'tele',fl:2,x:0,z:-43.0,r:2.0,t:'Telescopio',lines:['Desde la azotea se ve todo el patio, como un tablero. Brian reconoce el cuadro donde empezó todo.',[B,"Tan pequeño… y tan grande al mismo tiempo."],'En la base del telescopio, grabado: «Caja fuerte, 3.er dígito: 9».'],get:{clue_s3:1}}
       ];
       const sd=(n,L)=>DL('sch_'+n.replace(/[^A-Za-z0-9]/g,''),L);
@@ -12076,7 +12079,7 @@ class StoryUI {
       function exUI(html) { let h = document.getElementById('ex-hud'); if (!h) { h = document.createElement('div'); h.id = 'ex-hud'; h.addEventListener('click', () => { if (EX) { EX.hudOpen = !EX.hudOpen; refreshExHud(); } }); h.style.cssText = 'position:fixed;top:54px;left:10px;z-index:40;background:rgba(245,242,235,.86);border:2px solid #18181b;box-shadow:2px 2px 0 #18181b;padding:3px 9px;font:700 12px Inter,sans-serif;text-align:left;max-width:min(64vw,400px);cursor:pointer;line-height:1.3'; document.body.appendChild(h); } h.innerHTML = html; }
       function exPrompt(txt) { let p = document.getElementById('ex-prompt'); if (!p) { p = document.createElement('button'); p.id = 'ex-prompt'; p.style.cssText = 'position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:40;background:#eab308;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;padding:8px 18px;font:800 15px Inter,sans-serif;cursor:pointer'; p.onclick = interactExplore; document.body.appendChild(p); } p.classList.toggle('ex-touch', isTouchUIVisible()); p.style.display = txt ? 'block' : 'none'; if (txt) p.textContent = txt; }
       // ---- COLEGIO (primer piso) dentro del modo explorar ----
-      const SCH_NAMES = { ricardo: 'un sobre', libreta: 'una libreta', cuerda: 'una cuerda', cintacorta: 'un trozo de cinta', carnet: 'un carnet viejo', carta: 'una carta', llavevit: 'una llavecita', cable: 'un cable', grabadora: 'una grabadora', llaveaz: 'la llave de la azotea', notabano: 'una nota vieja', pagina: 'una página', gafas: 'las gafas', silbato: 'el silbato', planta: 'la maceta', llave: 'la llave', botiq: 'el botiquín', calc: 'la calculadora', part: 'la partitura', mango: 'un mango', nota: 'una nota', star: 'algo que brilla' };
+      const SCH_NAMES = { guante: 'un guante', banderin: 'una bandera', lamina: 'una lámina', ricardo: 'un sobre', libreta: 'una libreta', cuerda: 'una cuerda', cintacorta: 'un trozo de cinta', carnet: 'un carnet viejo', carta: 'una carta', llavevit: 'una llavecita', cable: 'un cable', grabadora: 'una grabadora', llaveaz: 'la llave de la azotea', notabano: 'una nota vieja', pagina: 'una página', gafas: 'las gafas', silbato: 'el silbato', planta: 'la maceta', llave: 'la llave', botiq: 'el botiquín', calc: 'la calculadora', part: 'la partitura', mango: 'un mango', nota: 'una nota', star: 'algo que brilla' };
       const SCH_SIGNS_DL = {}; SCH_SIGNS.forEach(s => { SCH_SIGNS_DL[s.id] = DL('sch_sg_' + s.id, s.lines.map(l => typeof l === 'string' ? ['Narrador', l] : l)); });
       const NEWTON_DL = DL('sch_newton_q', [
         ['Newton', "Ah, Brian. Estoy buscando mi calculadora. La dejé en algún aula de tu colegio. Sin ella… tengo que contar con los dedos.", null, 'sq_calc=1'],
@@ -12120,7 +12123,7 @@ class StoryUI {
           if (!EX) return; EX.paused = false; EX.busy = false; storyEngine.state = 'EXPLORE'; setScreenState('STORY'); storyUI.hideAllOverlays(); storyUI.setChapterBadge(EX.chapter, 'Explora');
           if (id === 'quiz' && res.rank <= 2 && r.first) { EX.flags.t_sebastian = Number(schFlags().t_sebastian || 0) + 1; EX.flags.s2_favors = Number(schFlags().s2_favors || 0) + 1; }
           if (id === 'mango' && r.first) { const k = 's' + (schFlags()._s || 1) + '_favors'; EX.flags[k] = Number(schFlags()[k] || 0) + 1; }
-          EX.flags['mini_' + id] = 1; albumBtn(); pzHintBtn(); refreshExHud();
+          EX.flags['mini_' + id] = 1; albumBtn(); pzHintBtn(); invBtn(); refreshExHud();
         });
       }
       // ---------- Memoria: los personajes recuerdan lo que hiciste ----------
@@ -12203,6 +12206,12 @@ class StoryUI {
         { id: 'part', s: 1, g: 'o', c: 'sq_partitura>=2', ico: '🎼', n: 'Partitura de Mauro', d: 'Notas escritas a mano. Se nota que la quiere mucho.', done: 'sq_partitura=3' },
         { id: 'mangos', s: 1, g: 'o', c: 'mango_n>=1', ico: '🥭', n: 'Mangos', d: f => 'Mangos del patio para Papu (' + Math.min(3, Number(f.mango_n || 0)) + '/3).', done: 'sq_mangos=3' },
         { id: 'trkey', s: 1, g: 'o', c: 'tr_key', ico: '🗝️', n: 'Llave del conserje', d: 'Abre la puerta cerrada del baño de niñas.', done: 'pz_bano' },
+        { id: 'copa', s: 1, g: 'o', c: 'inv_copa', ico: '🏆', n: 'Copa del torneo', d: 'Una copita abollada de la bodega. En la placa: «Torneo de Cuadros del Patio · 14 de agosto». Alguien la guardó con cariño.', done: 'zz_copa_nunca' },
+        { id: 'guante', s: 1, g: 'o', c: 'inv_guante', ico: '🧤', n: 'Guante de portero', d: 'Viejo, con un remiendo. Sirve para meter la mano donde no se debe.', done: 'pz_arco' },
+        { id: 'pelota', s: 1, g: 'l', c: 'inv_pelota', ico: '⚽', n: 'Pelota de goma grabada', d: 'Gastada, con dos iniciales grabadas: «M. + C.». Detrás, una nota: «Si la encuentras, aún somos amigos».', done: 'zz_pelota' },
+        { id: 'receta', s: 1, g: 'l', c: 'inv_receta', ico: '🍹', n: 'Receta del jugo del campeón', d: 'Letra de Chepe. Al margen, a lápiz: «Para M. y C., antes de cada final». Dos nombres que siempre iban juntos.', done: 'zz_receta' },
+        { id: 'banderin2', s: 1, g: 'o', c: 'inv_banderin2', ico: '🇨🇷', n: 'Bandera enrollada', d: 'Pequeña y desteñida. Es de las que se izan en el acto cívico.', done: 'pz_mastil' },
+        { id: 'acta', s: 1, g: 'l', c: 'inv_acta', ico: '📜', n: 'Acta del acto cívico', d: 'Hace veinte años. Abanderados: «M.» y «Charlie C.». Al pie, la letra de Valerio: «Los vi crecer. A los dos».', done: 'zz_acta' },
         { id: 'foto', s: 1, g: 'l', c: 'inv_foto', ico: '🖼️', n: 'Foto del torneo', d: 'Un muchacho levantando la pelota con las dos manos. Detrás, con tinta: «M. — Campeón del Patio».', done: 'm1_done' },
         { id: 'carnet', s: 1, g: 'l', c: 'inv_carnet', ico: '🪪', n: 'Carnet escolar viejo', d: 'Carnet de un estudiante hace veinte años. La foto está desteñida, pero la sonrisa es de alguien que conoces. Tal vez Memo quiera recuperarlo.', done: 'lore_carnet' },
         { id: 'carta', s: 1, g: 'l', c: 'inv_carta', ico: '✉️', n: 'Carta de renuncia', d: 'Una carta con el nombre del profesor Valerio. Está firmada… pero sin entregar. Alguien debería hablar con él.', done: 'lore_carta' },
@@ -12223,6 +12232,8 @@ class StoryUI {
         { id: 'silbato', s: 2, g: 'o', c: 'sq_silbato>=2', ico: '📯', n: 'Silbato de Sibaja', d: 'Suena demasiado fuerte para ser un silbato normal.', done: 'sq_silbato=3' },
         { id: 'paginas', s: 2, g: 'o', c: 'pag_n>=1', ico: '📄', n: 'Páginas del diario', d: f => 'Páginas sueltas del diario de Miss Olga (' + Math.min(3, Number(f.pag_n || 0)) + '/3).', done: 'sq_paginas=3' },
         { id: 'cuaderno', s: 2, g: 'o', c: 'cad>=1', ico: '📓', n: 'Cuaderno de Corrales', d: 'Pasa de mano en mano. Corrales lo anotó todo con tinta roja.', done: 'cad>=5' },
+        { id: 'lamina', s: 2, g: 'o', c: 'inv_lamina', ico: '🔬', n: 'Lámina de Miss Olga', d: 'Un vidrio fino con una etiqueta: «No tocar sin permiso».', done: 'pz_labsw' },
+        { id: 'notamicro', s: 2, g: 'l', c: 'inv_notamicro', ico: '📝', n: 'Nota microscópica', d: 'Letra diminuta, de Memo: «Lo que busques, búscalo desde arriba. La azotea lo ve todo».', done: 'zz_notamicro' },
         { id: 'llaveaz', s: 2, g: 'o', c: 'got_llaveaz', ico: '🗝️', n: 'Llave de la azotea', d: 'Estaba en el gabinete del laboratorio.', done: 'pz_azotea' },
         { id: 'cable', s: 2, g: 'o', c: 'inv_cable', ico: '🔌', n: 'Cable de audio', d: 'Un cable largo con la etiqueta «Escenario». Alguien lo dejó en el laboratorio.', done: 'pz_amplif' },
         { id: 'fotoeq', s: 2, g: 'l', c: 'inv_fotoeq', ico: '📸', n: 'Foto del equipo de Memo', d: 'Memo y su equipo, hace veinte años, abrazados frente al patio. Hay una cara tachada con marcador.', done: 'lore_fotoeq' },
@@ -12327,22 +12338,20 @@ class StoryUI {
           hint: f => { const n = Number(f.tru || 0); if (f.tr_key) return null; return ['Mauro (sala de expresión) necesita un favor extra. Termina primero su misión de la partitura y vuelve a hablar con él.', 'Mauro perdió su púa. Pregúntale a Karime (aula 2).', 'Karime se la cambió a Papu. Ve con Papu (casilleros).', 'Papu quiere que se lo digas a Karime. Vuelve con Karime.', 'Karime ya tiene la púa. Llévasela a Mauro.'][Math.min(n, 4)]; } },
         bano: { t: 'Baño de niñas', av: f => f._s === 1 && f._c >= 3, rw: { c: 40, xp: 25 }, kind: 'gate',
           hint: f => f.tr_key ? 'Tienes la llave del conserje: abre la puerta cerrada del baño de niñas (pasillo, puerta de la derecha).' : null },
-        fila: { t: 'La fila del comedor', av: f => f._s === 1 && f._c >= 2, rw: { c: 50, xp: 30 }, kind: 'plates', fl: 1, order: [3, 0, 1, 2],
-          pts: [{ x: 6.6, z: -25, col: 0xf59e0b, n: 'PAPU' }, { x: 8.8, z: -25, col: 0xec4899, n: 'CAMILA' }, { x: 11.0, z: -25, col: 0x8b5cf6, n: 'KARIME' }, { x: 13.2, z: -25, col: 0x16a34a, n: 'ERNESTO' }],
-          hint0: f => 'Hay placas con nombres en el piso del pasillo del fondo, a la derecha del escenario. Ya escuchaste, de boca de quienes las pisan cada día, cómo hacen la fila. Recuérdalo.',
-          hint: f => { const n = ['clue_f1', 'clue_f2', 'clue_f3'].filter(k => f[k]).length; return n < 3 ? 'Ernesto, Papu y Karime (patio, capítulo 2) cuentan dónde se paran en la fila del comedor. Te faltan ' + (3 - n) + ' pista(s): vuelve a hablar con ellos antes del sparring.' : 'Primero Ernesto, después Papu, luego Camila y al final Karime.'; } },
-        bandera: { t: 'Acto cívico', av: f => f._s === 1 && f._c >= 3, rw: { c: 60, xp: 35 }, kind: 'plates', fl: 1, order: [0, 1, 2],
-          pts: [{ x: 10.2, z: -16, col: 0x1d4ed8, n: 'AZUL' }, { x: 12.4, z: -16, col: 0xf8fafc, n: 'BLANCO' }, { x: 14.6, z: -16, col: 0xdc2626, n: 'ROJO' }],
-          hint0: f => 'En el pasillo central, a la derecha, hay tres placas de colores y un cartel que habla de una bandera. ¿Cuál? ¿Cómo se ve, de un lado al centro?',
-          hint: f => 'La bandera de Costa Rica: azul, blanco y rojo en el centro. De afuera hacia adentro: azul, blanco, rojo.' },
-        bodega: { t: 'Bodega del gimnasio', av: f => f._s === 1 && f._c >= 3, rw: { c: 80, xp: 50 }, kind: 'code', code: '1408', clues: ['clue_b1', 'clue_b2', 'clue_b2', 'clue_b2'], noreveal: 1, fl: 1, x: -12.5, z: -24.4,
+        arco: { t: 'El arco olvidado', av: f => f._s === 1 && f._c >= 2, rw: { c: 70, xp: 40, set: { inv_pelota: 1 } }, kind: 'use', fl: 1, x: -12.5, z: 24.6, need: 'inv_guante', lbl: '🧤 POSTE DEL ARCO',
+          nomsg: 'Hay un hueco hondo en la base del poste. Está lleno de astillas: necesitas algo para proteger la mano.', okmsg: 'Metes el guante y sacas una pelota de goma gastada, con dos iniciales grabadas: «M. + C.». Detrás, una nota: «Si la encuentras, aún somos amigos» ⚽',
+          hint0: f => 'Alguien dejó un guante de portero viejo en la canchita. Quizá sirva para algo en el arco.', hint: f => f.inv_guante ? 'Usa el guante de portero en el poste del arco (canchita, del lado de la entrada).' : 'Busca un guante de portero viejo debajo de las bancas de la canchita.' },
+        alacena: { t: 'Alacena del comedor', av: f => f._s === 1 && f._c >= 2, rw: { c: 60, xp: 35, set: { inv_receta: 1 } }, kind: 'code', code: '421', clues: ['clue_a1', 'clue_a1', 'clue_a2'], noreveal: 1, fl: 1, x: -11.0, z: 0.4, lbl: '🍹 ALACENA DE CHEPE',
+          hint0: f => 'Chepe guarda algo en la alacena del comedor, bajo llave de tres números. Dicen que son los de su receta del campeón.', hint: f => { const n = ['clue_a1', 'clue_a2'].filter(k => f[k]).length; return n < 2 ? 'La receta de Chepe tiene dos partes: una nota junto a las mesas del comedor y otra cerca de la nevera. Te faltan ' + (2 - n) + '.' : 'Receta completa: 4 mangos, 2 limones y 1 pizca de sal. Código: 4-2-1.'; } },
+        mastil: { t: 'Mástil del acto cívico', av: f => f._s === 1 && f._c >= 3, rw: { c: 70, xp: 40, set: { inv_acta: 1 } }, kind: 'use', fl: 1, x: 6.0, z: 11.5, need: 'inv_banderin2', lbl: '🚩 MÁSTIL',
+          nomsg: 'El mástil está sin bandera. Si tuvieras una para izarla…', okmsg: 'Izas la bandera y de la base cae una caja vieja: el acta de un acto cívico de hace veinte años 📜',
+          hint0: f => 'El mástil del vestíbulo está desnudo. Una bandera pequeña podría estar guardada en la Dirección.', hint: f => f.inv_banderin2 ? 'Iza la bandera en el mástil del vestíbulo (a la derecha de la entrada).' : 'Busca una bandera enrollada por la Dirección.' },
+        bodega: { t: 'Bodega del gimnasio', av: f => f._s === 1 && f._c >= 3, rw: { c: 80, xp: 50, set: { inv_copa: 1 } }, kind: 'code', code: '1408', clues: ['clue_b1', 'clue_b2', 'clue_b2', 'clue_b2'], noreveal: 1, fl: 1, x: -12.5, z: -24.4,
           hint0: f => 'Hay una bodega cerrada con candado de 4 dígitos en el ala oeste, entre las aulas del fondo. Alguien sabe qué número usan; el resto está pegado en la pared de algún lado.',
           hint: f => !f.clue_b1 ? 'Habla con Mauro (patio, capítulo 3): él sabe cómo se arma el código de la bodega.' : (!f.clue_b2 ? 'Mauro dijo que el código es la fecha del torneo (día y mes). Busca un afiche del torneo en el colegio, en el pasillo, cerca de la máquina expendedora.' : 'Fecha del torneo: 14 de agosto. Código: día y mes: 1408.') },
-        cajas: { t: 'Cajas de la canchita', av: f => f._s === 2 || (f._s === 1 && f._c >= 2), rw: { c: 70, xp: 40 }, kind: 'boxes',
-          hint: f => 'En la canchita hay 3 cajas: empújalas (camina contra ellas) hasta los 3 cuadros marcados en el piso, cerca de un arco. Si te atascas, usa el letrero «Reiniciar cajas».' },
-        labsw: { t: 'Botones del laboratorio', av: f => f._s === 2, rw: { c: 30, xp: 25 }, kind: 'plates', fl: 2, order: [2, 0, 1],
-          pts: [{ x: 4.6, z: -9.7, col: 0xdc2626, n: 'ROJO' }, { x: 8.6, z: -9.7, col: 0x16a34a, n: 'VERDE' }, { x: 12.2, z: -9.7, col: 0x2563eb, n: 'AZUL' }],
-          hint: f => f.clue_lab ? 'Pisa los 3 botones de colores del laboratorio en orden: azul, rojo y verde. Si te equivocas, se reinician.' : 'Hay botones de colores en el piso del laboratorio, pero no sabes el orden. Lee la pizarra del laboratorio (segundo piso).' },
+        labsw: { t: 'Microscopio del laboratorio', av: f => f._s === 2, rw: { c: 40, xp: 30, set: { inv_notamicro: 1 } }, kind: 'use', fl: 2, x: 9.0, z: -2.0, need: 'inv_lamina', lbl: '🔬 MICROSCOPIO',
+          nomsg: 'El microscopio no tiene muestra. Miss Olga dejó una lámina en la biblioteca.', okmsg: 'Bajo el lente, un papelito diminuto pegado con cinta. Y, de pronto, el gabinete del laboratorio hace clic 🔬',
+          hint0: f => 'Hay un microscopio sin muestra en el laboratorio. Miss Olga habla de una lámina que dejó en la biblioteca.', hint: f => f.inv_lamina ? 'Pon la lámina en el microscopio del laboratorio (segundo piso, a la derecha).' : 'Busca una lámina de vidrio en la biblioteca del segundo piso.' },
         azotea: { t: 'Puerta de la azotea', av: f => f._s === 2, rw: { c: 30, xp: 20 }, kind: 'gate',
           hint: f => f.got_llaveaz ? 'Con la llave en mano, abre la puerta de la azotea (fondo del pasillo del segundo piso).' : (f.pz_labsw ? 'El gabinete del laboratorio se abrió: recoge la llave de la azotea (cerca del esqueleto).' : 'La azotea está cerrada con candado. La llave se esconde en el laboratorio del segundo piso.') },
         safe: { t: 'Caja fuerte de Miss Olga', av: f => f._s === 2, rw: { c: 120, xp: 70, set: { '+t_memo': 1, inv_fotoeq: 1 } }, kind: 'code', code: '7392', clues: ['clue_s1', 'clue_s2', 'clue_s3', 'clue_s4'], fl: 2, x: -15.0, z: -6.6,
@@ -12390,7 +12399,7 @@ class StoryUI {
           hint: f => { const n = Number(f.cad || 0); if (n >= 5) return null; return ['Corrales (aula 2) perdió su cuaderno. Habla con él.', 'Corrales prestó el cuaderno a Sebastián. Habla con Sebastián.', 'Sebastián se lo dejó a Sibaja. Habla con Sibaja.', 'Sibaja se lo dio a Memo. Habla con Memo (sala de expresión).', 'Llévale el cuaderno a Corrales (aula 2).'][n]; } }
       };
       const PZ_GATES = [
-        { id: 'bano', fl: 1, r: { x0: 12.55, x1: 14.05, z0: -6.3, z1: -5.7 }, ix: 13.3, iz: -4.7, ir: 2.0, need: 'tr_key', title: 'Baño de niñas', auto: f => f._s === 2, msg: 'La puerta está cerrada con candado. Quizá el conserje dejó la llave con alguien.' },
+        { id: 'bano', fl: 1, r: { x0: 12.55, x1: 14.05, z0: -6.3, z1: -5.7 }, ix: 13.3, iz: -6.0, ir: 2.7, need: 'tr_key', title: 'Baño de niñas', auto: f => f._s === 2, msg: 'La puerta está cerrada con candado. Quizá el conserje dejó la llave con alguien.' },
         { id: 'azotea', fl: 2, r: { x0: -1.5, x1: 1.5, z0: -31.35, z1: -30.65 }, ix: 0, iz: -29.6, ir: 2.3, need: 'got_llaveaz', title: 'Puerta de la azotea', auto: f => false, msg: 'Un candado grande cuelga de la puerta de la azotea. La llave debe estar por el laboratorio.' }
       ];
       const PZ_PADS = [{ x: -18, z: 26.5 }, { x: -14, z: 26.5 }, { x: -10, z: 26.5 }], PZ_BSTART = [{ x: -18, z: 35 }, { x: -14, z: 37.5 }, { x: -10, z: 35 }];
@@ -12466,7 +12475,7 @@ class StoryUI {
         const q = PZ[id], st = EX.pzs[id]; if (st.seq.includes(i)) return; const k = st.seq.length; EX._act = (EX._act || 0) + 1;
         if (q.order[k] !== i) { st.seq = []; showEventToast('❌ ORDEN INCORRECTO', q.t, 'Los botones se apagaron. Vuelve a intentarlo', '#991b1b', '#fde047'); return; }
         st.seq.push(i); try { sfx.init(); sfx.playSecretKick && sfx.playSecretKick(); } catch (e) {}
-        if (st.seq.length === q.order.length) { pzSolve(id); if (id === 'labsw') showEventToast('🗄️ GABINETE ABIERTO', 'Algo se abrió en el laboratorio', 'Busca cerca del esqueleto', '#1d4ed8', '#fde68a'); }
+        if (st.seq.length === q.order.length) { pzSolve(id); }
       }
       function pzOpenGate(g) {
         const f = schFlags();
@@ -12476,7 +12485,7 @@ class StoryUI {
       function pzUse(id) {
         const q = PZ[id], f = schFlags();
         if (!exCond(q.need, f)) { showEventToast('🔒 ' + q.t.toUpperCase(), q.nomsg || 'Te falta algo para usar esto', 'Busca en el colegio y habla con los demás', '#374151', '#fde68a'); EX._act = (EX._act || 0) + 0; return; }
-        sfx.init(); try { sfx.playSecretKick && sfx.playSecretKick(); } catch (e) {} showEventToast('✨ ' + q.t.toUpperCase(), q.okmsg || 'Lo lograste', '', '#15803d', '#fde68a'); pzSolve(id);
+        sfx.init(); try { sfx.playSecretKick && sfx.playSecretKick(); } catch (e) {} showEventToast('✨ ' + q.t.toUpperCase(), q.okmsg || 'Lo lograste', '', '#15803d', '#fde68a'); pzSolve(id); if (id === 'labsw') setTimeout(() => showEventToast('🗄️ GABINETE ABIERTO', 'Algo se abrió en el laboratorio', 'Busca cerca del esqueleto', '#1d4ed8', '#fde68a'), 2600);
       }
       function pzKeypad(id) {
         const q = PZ[id], f = schFlags(), n = q.code.length; let v = ''; storyEngine.state = 'DIALOGUE'; EX.busy = true;
@@ -12754,7 +12763,7 @@ class StoryUI {
           SCH_SIGNS.forEach(sg => { if (here(sg) && (!sg.s || sg.s === fl._s)) cons('sign', sg, Math.hypot(sg.x - EX.x, sg.z - EX.z), sg.r, (isTouchUIVisible() ? '👁 Mirar: ' : 'E · Mirar: ') + sg.t); });
           SCH_EXITS.forEach(e => { if (F === 1) cons('exit', e, Math.hypot(e.x - EX.x, e.z - EX.z), e.r, (isTouchUIVisible() ? '🚪 ' : 'E · ') + e.lbl); });
           SCH_STAIRS.forEach(st => { if (st.fl === F && exCond(st.show, fl)) cons('stairs', st, Math.hypot(st.x - EX.x, st.z - EX.z), st.r, (isTouchUIVisible() ? '🪜 ' : 'E · ') + st.lbl); });
-          PZ_GATES.forEach(g => { if (g.fl === F && !pzGateOpen(g)) cons('gate', g, Math.hypot(g.ix - EX.x, g.iz - EX.z), g.ir, (fl[g.need] ? T('🔑 ', 'Abrir: ') : T('🔒 ', 'Cerrado: ')) + g.title); });
+          PZ_GATES.forEach(g => { const dg = Math.hypot(g.ix - EX.x, g.iz - EX.z); if (g.fl === F && !pzGateOpen(g) && dg < g.ir) cons('gate', g, dg * 0.3, 99, (fl[g.need] ? T('🔑 ', 'Abrir: ') : T('🔒 ', 'Cerrado: ')) + g.title); });
           Object.keys(PZ).forEach(id => { const q = PZ[id]; if (q.kind === 'code' && q.fl === F && pzAvail(id, fl) && !pzDone(id)) cons('code', id, Math.hypot(q.x - EX.x, q.z - EX.z), 1.9, T('🔢 ', 'Usar: ') + q.t); if (q.kind === 'use' && q.fl === F && pzAvail(id, fl) && !pzDone(id)) cons('use', id, Math.hypot(q.x - EX.x, q.z - EX.z), 2.1, T('✋ ', 'Usar: ') + q.t); });
           if (F === 1 && PZB.on && !PZB.locked) cons('pzreset', null, Math.hypot(-6.2 - EX.x, 26.5 - EX.z), 1.9, T('↺ ', 'Reiniciar las cajas'));
           if (F === 1 && (fl._s === 2 || (fl._s === 1 && fl._c >= 2))) cons('ball', null, Math.hypot(-9 - EX.x, 33.2 - EX.z), 2.4, T('⚽ ', 'Jugar saca portero'));
@@ -13673,7 +13682,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb57';
+      const APP_VER = 's2-fb59';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'

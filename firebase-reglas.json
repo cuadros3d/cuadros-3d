@@ -643,8 +643,14 @@
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
           }
         },
+        "ct": {
+          ".validate": "newData.isString() && newData.val().length == 2"
+        },
         "$other": {
           ".validate": false
+        },
+        "bd": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
         }
       }
     },

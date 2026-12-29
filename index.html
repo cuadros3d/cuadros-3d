@@ -3251,6 +3251,12 @@
       // ======================================================================
       // TRAJES COMPLETOS (se codifican como hairStyle 'cos_<id>' para viajar por multijugador)
       // ======================================================================
+      // Luz de contorno suave (rim) solo para personajes: da volumen sin geometría extra
+      function charRim(m) {
+        m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.rgb += pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.2) * vec3(0.60, 0.66, 0.78) * 0.22;\n#include <dithering_fragment>'); };
+        m.customProgramCacheKey = () => 'charRim';
+        return m;
+      }
       const COSTUMES = {
         esmeralda: { es: 'Justiciero Esmeralda', en: 'Emerald Vigilante', ico: '🦸', shirt: '#047857', pants: '#064e3b', boots: '#022c22', head: 'mask', hc: '#047857', eye: '#f8fafc', cape: '#065f46', sleeves: 1, gloves: '#022c22',
           torso(g, W, H) { g.fillStyle = '#fde047'; g.beginPath(); g.moveTo(W / 2 + 8, 38); g.lineTo(W / 2 - 18, 96); g.lineTo(W / 2 - 2, 96); g.lineTo(W / 2 - 10, 140); g.lineTo(W / 2 + 22, 82); g.lineTo(W / 2 + 4, 82); g.closePath(); g.fill(); g.fillStyle = '#fde047'; g.fillRect(0, 196, W, 22); } },
@@ -3305,7 +3311,7 @@
       function costumeApply(id, c) {
         const D = COSTUMES[id]; if (!D) return false;
         const T3 = THREE;
-        const std = (col, o) => new T3.MeshStandardMaterial(Object.assign({ color: col, roughness: 0.55 }, o || {}));
+        const std = (col, o) => charRim(new T3.MeshStandardMaterial(Object.assign({ color: col, roughness: 0.55 }, o || {})));
         const add = (parent, mesh, x, y, z) => { if (x !== undefined) mesh.position.set(x, y, z); parent.add(mesh); c.nodes.push(mesh); return mesh; };
         const sph = (r, mat, ws, hs, p0, pl, t0, tl) => new T3.Mesh(new T3.SphereGeometry(r, ws || 18, hs || 14, p0, pl, t0, tl), mat);
         const metal = D.metal === 2 ? { metalness: 0.3, roughness: 0.35 } : D.metal ? { metalness: 0.25, roughness: 0.4 } : {};
@@ -3541,11 +3547,11 @@
         bodyRoot.position.y = 0;
         group.add(bodyRoot);
 
-        const legsMat = new THREE.MeshStandardMaterial({ color: appearance.pants, roughness: 0.75 });
-        const bodyMat = new THREE.MeshStandardMaterial({ color: appearance.shirt, roughness: 0.6 });
-        const skinMat = new THREE.MeshStandardMaterial({ color: appearance.skin || '#f5c29b', roughness: 0.45 });
+        const legsMat = charRim(new THREE.MeshStandardMaterial({ color: appearance.pants, roughness: 0.75 }));
+        const bodyMat = charRim(new THREE.MeshStandardMaterial({ color: appearance.shirt, roughness: 0.6 }));
+        const skinMat = charRim(new THREE.MeshStandardMaterial({ color: appearance.skin || '#f5c29b', roughness: 0.45 }));
         const hairMat = new THREE.MeshStandardMaterial({ color: appearance.hairColor || 0x1e1b18, roughness: 0.8 });
-        const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+        const shoeMat = charRim(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
 
         // Pierna izquierda y pierna derecha separadas para animar patadas secretas (chilena / zurdazo)
         const legLGroup = new THREE.Group();
@@ -3586,77 +3592,110 @@
           const fc = document.createElement('canvas');
           fc.width = 256;
           fc.height = 256;
-          const fctx = fc.getContext('2d');
-          fctx.fillStyle = skinHex || '#f5c29b';
-          fctx.fillRect(0, 0, 256, 256);
+          const g = fc.getContext('2d');
+          const sc = new THREE.Color(skinHex || '#f5c29b');
+          const lum = 0.3 * sc.r + 0.59 * sc.g + 0.11 * sc.b;
+          const shade = (f) => '#' + sc.clone().multiplyScalar(f).getHexString();
+          const dark = shade(0.62), lipCol = lum < 0.25 ? '#5b2a2a' : shade(0.52);
+          const browCol = lum < 0.2 ? '#0c0806' : '#1f1510';
+          g.fillStyle = skinHex || '#f5c29b';
+          g.fillRect(0, 0, 256, 256);
+          // volumen: sombra suave en los bordes y luz en la frente
+          let gr = g.createRadialGradient(128, 128, 38, 128, 132, 150);
+          gr.addColorStop(0, 'rgba(120,50,30,0)'); gr.addColorStop(1, 'rgba(120,50,30,0.16)');
+          g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+          gr = g.createRadialGradient(128, 88, 4, 128, 92, 70);
+          gr.addColorStop(0, 'rgba(255,255,255,0.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+          g.lineCap = 'round'; g.lineJoin = 'round';
+          const cheer = mood === 'cheer', crying = mood === 'crying', effort = mood === 'effort';
+          const fierce = faceStyle === 'fierce' || effort, chill = faceStyle === 'chill', cute = faceStyle === 'cute';
+          const happy = faceStyle === 'happy' || cute || cheer;
 
-          // Cejas
-          fctx.strokeStyle = '#18181b';
-          fctx.lineWidth = 8;
-          fctx.lineCap = 'round';
-          fctx.beginPath();
-          if (mood === 'crying') {
-            fctx.moveTo(64, 102); fctx.lineTo(104, 90);
-            fctx.moveTo(192, 102); fctx.lineTo(152, 90);
-          } else if (faceStyle === 'fierce' || mood === 'effort') {
-            fctx.moveTo(66, 86); fctx.lineTo(106, 100);
-            fctx.moveTo(190, 86); fctx.lineTo(150, 100);
-          } else if (faceStyle === 'chill') {
-            fctx.moveTo(66, 94); fctx.lineTo(106, 94);
-            fctx.moveTo(150, 94); fctx.lineTo(190, 94);
-          } else {
-            fctx.moveTo(66, 92); fctx.quadraticCurveTo(86, 84, 106, 92);
-            fctx.moveTo(150, 92); fctx.quadraticCurveTo(170, 84, 190, 92);
+          // sombra bajo los ojos y entrecejo
+          g.fillStyle = 'rgba(0,0,0,0.07)';
+          g.beginPath(); g.ellipse(86, 134, 20, 7, 0, 0, 7); g.ellipse(170, 134, 20, 7, 0, 0, 7); g.fill();
+
+          // cejas (trazo con grosor variable)
+          const brow = (x0, y0, cx, cy, x1, y1) => {
+            g.strokeStyle = browCol; g.lineWidth = 6; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke();
+            g.lineWidth = 10; g.beginPath(); g.moveTo(x0 + (x1 - x0) * 0.25, y0 + (y1 - y0) * 0.25 - 1); g.quadraticCurveTo(cx, cy - 1, x0 + (x1 - x0) * 0.8, y0 + (y1 - y0) * 0.8 - 1); g.stroke();
+          };
+          if (crying) { brow(60, 104, 82, 92, 108, 88); brow(196, 104, 174, 92, 148, 88); }
+          else if (fierce) { brow(62, 84, 86, 92, 108, 102); brow(194, 84, 170, 92, 148, 102); }
+          else if (cheer) { brow(62, 88, 84, 76, 108, 84); brow(194, 88, 172, 76, 148, 84); }
+          else if (chill) { brow(64, 96, 86, 93, 108, 94); brow(192, 92, 170, 91, 148, 94); }
+          else if (cute) { brow(66, 90, 86, 80, 106, 88); brow(190, 90, 170, 80, 150, 88); }
+          else { brow(64, 92, 86, 82, 108, 90); brow(192, 92, 170, 82, 148, 90); }
+          if (fierce) { g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 3; g.beginPath(); g.moveTo(122, 90); g.lineTo(124, 104); g.moveTo(134, 90); g.lineTo(132, 104); g.stroke(); }
+
+          // ojos
+          const eye = (cx) => {
+            const side = cx < 128 ? -1 : 1;
+            if (cheer) { // ojos felices ^ ^
+              g.strokeStyle = '#18181b'; g.lineWidth = 7; g.beginPath(); g.arc(cx, 124, 15, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+              g.lineWidth = 3; g.beginPath(); g.moveTo(cx + side * 16, 112); g.lineTo(cx + side * 21, 107); g.stroke();
+              return;
+            }
+            const ry = chill ? 9 : (cute ? 15 : (fierce ? 11 : 13.5)), rx = cute ? 17 : 16;
+            g.fillStyle = '#f8fafc'; g.beginPath(); g.ellipse(cx, 118, rx, ry, 0, 0, 7); g.fill();
+            g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 2; g.stroke();
+            g.save(); g.beginPath(); g.ellipse(cx, 118, rx - 1, ry - 1, 0, 0, 7); g.clip();
+            const ix = cx + (side < 0 ? 2 : -2) , iy = 119, ir = cute ? 10.5 : 9;
+            const ig = g.createRadialGradient(ix, iy - 3, 1, ix, iy, ir);
+            ig.addColorStop(0, '#8a5a2b'); ig.addColorStop(0.7, '#4b2e1a'); ig.addColorStop(1, '#1c120a');
+            g.fillStyle = ig; g.beginPath(); g.arc(ix, iy, ir, 0, 7); g.fill();
+            g.fillStyle = '#05060a'; g.beginPath(); g.arc(ix, iy, ir * 0.48, 0, 7); g.fill();
+            // párpado superior (da expresión)
+            const lid = chill ? 0.5 : (fierce ? 0.28 : (crying ? 0.22 : 0));
+            if (lid) { g.fillStyle = shade(0.93); g.fillRect(cx - rx, 118 - ry - 1, rx * 2, ry * 2 * lid + 1); }
+            g.restore();
+            g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ix - 3.5, iy - 4, 3.2, 0, 7); g.fill();
+            g.beginPath(); g.arc(ix + 4, iy + 3.5, 1.6, 0, 7); g.fill();
+            // línea del párpado y pestañas
+            g.strokeStyle = '#18181b'; g.lineWidth = 3.2; g.beginPath(); g.ellipse(cx, 118, rx, ry, 0, Math.PI * 1.04, Math.PI * 1.96); g.stroke();
+            if (cute || faceStyle === 'happy') { g.lineWidth = 2.6; g.beginPath(); g.moveTo(cx + side * 15, 112); g.lineTo(cx + side * 22, 106); g.moveTo(cx + side * 16, 117); g.lineTo(cx + side * 24, 114); g.stroke(); }
+          };
+          eye(86); eye(170);
+          if (crying) { // lágrimas
+            g.fillStyle = 'rgba(96,165,250,0.85)';
+            [[76, 140], [180, 142]].forEach(t => { g.beginPath(); g.moveTo(t[0], t[1] - 10); g.quadraticCurveTo(t[0] + 8, t[1] + 4, t[0], t[1] + 10); g.quadraticCurveTo(t[0] - 8, t[1] + 4, t[0], t[1] - 10); g.fill(); });
           }
-          fctx.stroke();
 
-          // Ojos
-          fctx.fillStyle = '#ffffff';
-          fctx.beginPath();
-          fctx.ellipse(86, 118, 16, faceStyle === 'chill' ? 8 : 13, 0, 0, Math.PI * 2);
-          fctx.ellipse(170, 118, 16, faceStyle === 'chill' ? 8 : 13, 0, 0, Math.PI * 2);
-          fctx.fill();
+          // nariz
+          g.strokeStyle = 'rgba(0,0,0,0.26)'; g.lineWidth = 3.4; g.beginPath();
+          g.moveTo(120, 140); g.quadraticCurveTo(128, 148, 136, 140); g.stroke();
+          g.fillStyle = 'rgba(255,255,255,0.20)'; g.beginPath(); g.ellipse(128, 130, 4, 8, 0, 0, 7); g.fill();
 
-          fctx.fillStyle = '#09090b';
-          fctx.beginPath();
-          fctx.arc(88, 119, faceStyle === 'cute' ? 8 : 6.5, 0, Math.PI * 2);
-          fctx.arc(168, 119, faceStyle === 'cute' ? 8 : 6.5, 0, Math.PI * 2);
-          fctx.fill();
-
-          // Brillo en ojos
-          fctx.fillStyle = '#ffffff';
-          fctx.beginPath();
-          fctx.arc(91, 115, 2.5, 0, Math.PI * 2);
-          fctx.arc(171, 115, 2.5, 0, Math.PI * 2);
-          fctx.fill();
-
-          // Mejillas si es cute o happy
-          if (faceStyle === 'cute' || faceStyle === 'happy') {
-            fctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
-            fctx.beginPath();
-            fctx.arc(64, 140, 12, 0, Math.PI * 2);
-            fctx.arc(192, 140, 12, 0, Math.PI * 2);
-            fctx.fill();
+          // mejillas
+          if (happy) {
+            [64, 192].forEach(x => { const rg = g.createRadialGradient(x, 146, 1, x, 146, 17); rg.addColorStop(0, 'rgba(244,63,94,0.34)'); rg.addColorStop(1, 'rgba(244,63,94,0)'); g.fillStyle = rg; g.beginPath(); g.arc(x, 146, 17, 0, 7); g.fill(); });
           }
 
-          // Boca según estado
-          fctx.strokeStyle = '#18181b';
-          fctx.lineWidth = 7;
-          fctx.beginPath();
-          if (mood === 'crying') {
-            fctx.arc(128, 182, 22, Math.PI * 1.15, Math.PI * 1.85);
-            fctx.stroke();
-          } else if (mood === 'effort') {
-            fctx.fillStyle = '#7f1d1d';
-            fctx.ellipse(128, 172, 16, 12, 0, 0, Math.PI * 2);
-            fctx.fill();
-            fctx.stroke();
-          } else if (faceStyle === 'fierce') {
-            fctx.moveTo(98, 168); fctx.quadraticCurveTo(128, 182, 158, 164);
-            fctx.stroke();
+          // boca
+          g.strokeStyle = lipCol; g.fillStyle = lipCol;
+          if (crying) {
+            g.lineWidth = 6; g.beginPath(); g.arc(128, 190, 22, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+          } else if (cheer) {
+            g.fillStyle = '#7f1d1d'; g.beginPath(); g.moveTo(92, 160); g.quadraticCurveTo(128, 156, 164, 160); g.quadraticCurveTo(160, 200, 128, 202); g.quadraticCurveTo(96, 200, 92, 160); g.fill();
+            g.fillStyle = '#f8fafc'; g.beginPath(); g.moveTo(96, 161); g.quadraticCurveTo(128, 158, 160, 161); g.lineTo(158, 170); g.quadraticCurveTo(128, 174, 98, 170); g.fill();
+            g.fillStyle = '#ef4444'; g.beginPath(); g.ellipse(128, 195, 14, 6, 0, 0, 7); g.fill();
+            g.strokeStyle = lipCol; g.lineWidth = 4; g.beginPath(); g.moveTo(92, 160); g.quadraticCurveTo(128, 156, 164, 160); g.stroke();
+          } else if (effort) {
+            g.fillStyle = '#7f1d1d'; g.beginPath(); g.ellipse(128, 174, 20, 13, 0, 0, 7); g.fill();
+            g.fillStyle = '#f8fafc'; g.fillRect(112, 163, 32, 7);
+            g.lineWidth = 4; g.strokeStyle = lipCol; g.beginPath(); g.ellipse(128, 174, 20, 13, 0, 0, 7); g.stroke();
+          } else if (fierce) {
+            g.lineWidth = 6; g.beginPath(); g.moveTo(98, 172); g.quadraticCurveTo(128, 182, 158, 166); g.stroke();
+          } else if (chill) {
+            g.lineWidth = 6; g.beginPath(); g.moveTo(104, 168); g.quadraticCurveTo(128, 172, 150, 160); g.stroke();
+            g.lineWidth = 3; g.beginPath(); g.moveTo(152, 158); g.lineTo(156, 154); g.stroke();
+          } else if (happy) {
+            g.fillStyle = '#7f1d1d'; g.beginPath(); g.moveTo(98, 162); g.quadraticCurveTo(128, 170, 158, 162); g.quadraticCurveTo(150, 188, 128, 188); g.quadraticCurveTo(106, 188, 98, 162); g.fill();
+            g.fillStyle = '#f8fafc'; g.beginPath(); g.moveTo(101, 163); g.quadraticCurveTo(128, 170, 155, 163); g.lineTo(153, 171); g.quadraticCurveTo(128, 177, 103, 171); g.fill();
+            g.lineWidth = 4; g.strokeStyle = lipCol; g.beginPath(); g.moveTo(96, 160); g.quadraticCurveTo(128, 172, 160, 160); g.stroke();
           } else {
-            fctx.arc(128, 160, 24, 0.15 * Math.PI, 0.85 * Math.PI);
-            fctx.stroke();
+            g.lineWidth = 6; g.beginPath(); g.arc(128, 156, 26, 0.17 * Math.PI, 0.83 * Math.PI); g.stroke();
           }
 
           const ftex = new THREE.CanvasTexture(fc);
@@ -3664,10 +3703,10 @@
           return ftex;
         }
 
-        const faceMat = new THREE.MeshStandardMaterial({
+        const faceMat = charRim(new THREE.MeshStandardMaterial({
           map: buildFaceTexture(appearance.skin || '#f5c29b', appearance.faceStyle || 'confident', 'normal'),
           roughness: 0.45
-        });
+        }));
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 20), faceMat);
         head.rotation.y = -Math.PI / 2;
         head.position.y = 1.74;
@@ -3893,7 +3932,7 @@
               new THREE.SphereGeometry(0.25, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
               new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.8 })
             );
-            shortHair.position.y = 1.77;
+            shortHair.position.y = 1.77; shortHair.rotation.x = -0.46;
             const beard = new THREE.Mesh(
               new THREE.SphereGeometry(0.245, 16, 12, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.45),
               new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.85 })
@@ -3965,7 +4004,7 @@
               new THREE.SphereGeometry(0.248, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.54),
               hairMat
             );
-            shortHair.position.y = 1.77;
+            shortHair.position.y = 1.77; shortHair.rotation.x = -0.46;
             const frameMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.25, metalness: 0.6 });
             const lensMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.55 });
             const rimL = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.085, 0.025), frameMat);
@@ -4004,7 +4043,7 @@
               new THREE.SphereGeometry(0.25, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
               hairMat
             );
-            topHair.position.y = 1.77;
+            topHair.position.y = 1.77; topHair.rotation.x = -0.46;
             const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 12), hairMat);
             tail.position.set(0, 1.72, -0.27);
             tail.rotation.x = -0.35;
@@ -4014,7 +4053,7 @@
               new THREE.SphereGeometry(0.25, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
               hairMat
             );
-            topHair.position.y = 1.77;
+            topHair.position.y = 1.77; topHair.rotation.x = -0.46;
             const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.26, 0.52, 14), hairMat);
             backHair.position.set(0, 1.58, -0.08);
             headAccessoryGroup.add(topHair, backHair);
@@ -4023,7 +4062,7 @@
               new THREE.SphereGeometry(0.25, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
               hairMat
             );
-            shortHair.position.y = 1.77;
+            shortHair.position.y = 1.77; shortHair.rotation.x = -0.46;
             headAccessoryGroup.add(shortHair);
           }
         }
@@ -5088,6 +5127,7 @@
           const ud2 = p.mesh.userData;
           if (ud2 && ud2.updateFaceMood) {
             if (game.lastEliminatedId === p.id && p.square === 0) ud2.updateFaceMood('crying');
+            else if ((p.cheerUntil || 0) > performance.now() && !p.outOfMatch) ud2.updateFaceMood('cheer');
             else if (ud2.swingTimer > 0.2 || ud2.kickTimer > 0.2) ud2.updateFaceMood('effort');
             else ud2.updateFaceMood('normal');
           }
@@ -5318,6 +5358,7 @@
         setBallVisible(false);
 
         sfx.playElimination();
+        try { if (killerId) { const kk = players.find(x => x.id === killerId); if (kk && kk !== loser) kk.cheerUntil = performance.now() + 2400; } } catch (e) {}
         try { if (window.umaElim) window.umaElim(loser, killerId, loserSq); } catch (e) {}
         game.roundNumber += 1;
         spectatorCheerTimer = 1.8;
@@ -10592,6 +10633,17 @@ function s1Epilogue(f){const r=[];
  if(f.lore_libreta)r.push("Jax habló de un «Doctor» de gafas oscuras. Brian tiene la sensación de que lo volverá a oír.");
  return r;}
 function s1SaveCarry(f){try{const o={};Object.keys(f).forEach(k=>{if(/^(s1_|s1t_|sty_|lore_|val_)/.test(k))o[k]=f[k];});o.s1_medals=s1MedCount(f);o.s1_ending=s1PickEnding(f);localStorage.setItem('cuadros3d_s1carry',JSON.stringify(o));}catch(e){}}
+function s2Unlocked(auto){
+  try {
+    if (auto && (auto.season || 1) === 2) return true;
+    if (window.__s1Done && window.__s1Done()) return true;
+    const c = s1LoadCarry(); if (c && c.s1_ending) return true;
+    if (typeof storyEngine !== 'undefined' && storyEngine.listSlots().some(x => x.data && (x.data.season || 1) === 2)) return true;
+    const sp = JSON.parse(localStorage.getItem('cuadros3d_storyprog') || '{}');
+    if (sp['2'] && sp['2'].done && sp['2'].done.length) return true;
+  } catch (e) {}
+  return false;
+}
 function s1LoadCarry(){try{return JSON.parse(localStorage.getItem('cuadros3d_s1carry')||'null')||{};}catch(e){return {};}}
 function showS1ChapterEnd(step,chapter,flags,finish){
   try{sfx.playSecretFanfare();}catch(e){}
@@ -10665,6 +10717,7 @@ class StoryEngine {
   }
 
   startNewCampaign(season = 1) {
+    if (season === 2 && !s2Unlocked()) { try { if (window.progPill) window.progPill('🔒 Termina la Temporada 1 para jugar la 2'); } catch (e) {} return; }
     this.season = season;
     this._sc = {};
     this.chapterIndex = 0;
@@ -10756,6 +10809,7 @@ class StoryEngine {
   }
 
   startAt(season, chapterIndex, flags) {
+    if (season === 2 && !s2Unlocked()) { try { if (window.progPill) window.progPill('🔒 Termina la Temporada 1 para jugar la 2'); } catch (e) {} return; }
     this.season = season;
     this._sc = {};
     this.chapterIndex = chapterIndex;
@@ -13938,7 +13992,7 @@ class StoryUI {
         const manual = slots.filter(s => s.slot > 0 && s.data);
         const o = document.createElement('div'); o.id = 'story-start-modal';
         o.className = 'fixed inset-0 z-[70] flex items-start sm:items-center justify-center p-3 bg-zinc-950/80 backdrop-blur-sm overflow-y-auto';
-        let confirmNew = false, confirmPlay = false, view = 'main', season = auto ? (auto.season || 1) : 1, sel = null;
+        let confirmNew = false, confirmPlay = false, lockMsg = false, view = 'main', season = auto ? (auto.season || 1) : 1, sel = null;
         const mins = d => Math.max(1, Math.round((d.playTimeSeconds || 0) / 60));
         const B = (act, label, sub, cls, dis) => `<button data-act="${act}" ${dis ? 'disabled' : ''} class="arcade-btn ${cls} w-full text-left px-4 py-3 mb-3 cursor-pointer"><div class="font-display text-2xl leading-none">${label}</div><div class="font-mono-tech text-[10px] mt-1 opacity-80">${sub}</div></button>`;
         const stripTitle = t => String(t).replace(/^Cap[íi]tulo[^:]*:\s*/, '');
@@ -13952,7 +14006,7 @@ class StoryUI {
           const sums = [1, 2].map(s => spState(s, auto)), S = sums[season - 1], info = STORY_SEASONS[season];
           if (sel === null || sel >= S.total) sel = S.cur >= 0 ? S.cur : S.total - 1;
           const unlocked = i => S.done.has(i) || i === S.cur || i <= S.firstOpen;
-          const tabs = [1, 2].map(s => { const ss = sums[s - 1], inf = STORY_SEASONS[s]; return `<button data-act="season${s}" class="sm-season ${season === s ? 'on' : ''}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="font-display text-2xl leading-none text-[#18181b]">${inf.name}</span><span class="font-mono-tech text-[11px] font-bold" style="color:${inf.col}">${ss.pct}%</span></div><div class="font-mono-tech text-[10px] uppercase text-zinc-700">${inf.sub} · ${ss.count}/${ss.total} capítulos</div><div class="sm-bar"><i style="width:${ss.pct}%"></i></div></button>`; }).join('');
+          const tabs = [1, 2].map(s => { const ss = sums[s - 1], inf = STORY_SEASONS[s], tl = s === 2 && !s2Unlocked(auto); if (tl) return `<button data-act="season2" class="sm-season" style="opacity:.6"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="font-display text-2xl leading-none text-[#18181b]">🔒 ${inf.name}</span></div><div class="font-mono-tech text-[10px] uppercase text-zinc-700">${inf.sub} · Termina la Temporada 1</div><div class="sm-bar"><i style="width:0%"></i></div></button>`; return `<button data-act="season${s}" class="sm-season ${season === s ? 'on' : ''}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="font-display text-2xl leading-none text-[#18181b]">${inf.name}</span><span class="font-mono-tech text-[11px] font-bold" style="color:${inf.col}">${ss.pct}%</span></div><div class="font-mono-tech text-[10px] uppercase text-zinc-700">${inf.sub} · ${ss.count}/${ss.total} capítulos</div><div class="sm-bar"><i style="width:${ss.pct}%"></i></div></button>`; }).join('');
           const list = S.chs.map((c, i) => { const done = S.done.has(i), cur = i === S.cur, lock = !unlocked(i); const chip = done ? '<span class="sm-chip" style="background:#16a34a;color:#fff">✔ Completado</span>' : (cur ? '<span class="sm-chip" style="background:#eab308">▶ En curso</span>' : (lock ? '<span class="sm-chip" style="background:#a1a1aa">🔒 Bloqueado</span>' : '<span class="sm-chip" style="background:#fff">Disponible</span>'));
             return `<button data-act="ch${i}" class="sm-ch ${sel === i ? 'sel' : ''} ${lock ? 'lock' : ''}"><div class="sm-th" style="background-image:url(${thumb(season, i)})"><span class="sm-num">${String(i + 1).padStart(2, '0')}</span></div><div style="min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px"><div class="font-sport font-extrabold uppercase leading-tight text-[#18181b]" style="font-size:15px">${stripTitle(c.title)}</div><div class="font-mono-tech text-[10px] text-zinc-600" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.subtitle || ''}</div><div>${chip}</div></div></button>`; }).join('');
           const c = S.chs[sel], done = S.done.has(sel), cur = sel === S.cur, lock = !unlocked(sel), syn = (STORY_SYN[season][sel] || ['', ''])[0];
@@ -13971,7 +14025,7 @@ class StoryUI {
             + B('slots', '📂 CARGAR PARTIDA', manual.length + ' ranuras guardadas', 'bg-white hover:bg-zinc-100 text-[#18181b]', !manual.length)
             + B('close', '← VOLVER AL MENÚ', 'Tu progreso queda guardado', 'bg-[#18181b] text-[#f5f2eb]') + '</div>';
           o.innerHTML = `<div class="chalk-card w-full sm-wrap p-4 sm:p-5 my-auto"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="inline-block bg-[#18181b] text-[#eab308] font-mono-tech text-[10px] font-bold px-2.5 py-1 uppercase tracking-widest mb-2">KRATOS MESSI INDUSTRIES</div><h2 class="font-display text-5xl leading-none text-[#18181b]">MODO HISTORIA</h2></div><button data-act="close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] px-3 py-1 font-display text-xl cursor-pointer">✕</button></div>
-            <div class="grid grid-cols-2 gap-3 mt-3 mb-3">${tabs}</div>
+            <div class="grid grid-cols-2 gap-3 mt-3 mb-3">${tabs}</div>${lockMsg ? '<div class="font-mono-tech text-[11px] font-bold mb-3 p-2" style="background:#fee2e2;border:2px solid #dc2626;color:#7f1d1d">🔒 La Temporada 2 se desbloquea al terminar la Temporada 1. ¡Termina el último capítulo y se abre sola!</div>' : ''}
             <p class="sm-blurb font-mono-tech text-[11px] text-zinc-600 mb-3">${info.blurb}</p>
             <div class="grid gap-4 mb-4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"><div class="sm-scroll">${list}</div><div>${detail}</div></div>${foot}</div>`;
           const sc = o.querySelector('.sm-scroll'); if (sc && render._sc != null) sc.scrollTop = render._sc;
@@ -13984,7 +14038,8 @@ class StoryUI {
           else if (a === 'album') { albumOpen(); }
           else if (a === 'slots') { view = 'slots'; render(); }
           else if (a === 'continue') { o.remove(); if (!storyEngine.loadSlot(0)) storyEngine.startNewCampaign(); }
-          else if (a === 'season1' || a === 'season2') { season = a === 'season2' ? 2 : 1; sel = null; confirmNew = false; confirmPlay = false; render._sc = 0; render(); }
+          else if (a === 'season2' && !s2Unlocked(auto)) { lockMsg = true; season = 1; sel = null; render(); }
+          else if (a === 'season1' || a === 'season2') { lockMsg = false; season = a === 'season2' ? 2 : 1; sel = null; confirmNew = false; confirmPlay = false; render._sc = 0; render(); }
           else if (a.startsWith('ch') && /^ch\d+$/.test(a)) { sel = parseInt(a.slice(2), 10); confirmPlay = false; render(); }
           else if (a === 'play') {
             const S = spState(season, auto), needConfirm = auto && !(auto.season === season && auto.chapterIndex === sel);
@@ -14588,7 +14643,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb82';
+      const APP_VER = 's2-fb84';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -18396,6 +18451,7 @@ class StoryUI {
           return d.length >= (sn === 2 ? STORY_CHAPTERS_S2 : STORY_CHAPTERS).length;
         } catch (e) { return false; }
       }
+      window.__s1Done = () => badgeSeasonDone(1);
       function myBadges() {
         const c = prog.c || {}, a = badgeSeasonDone(1), b = badgeSeasonDone(2), r = [];
         if (a) r.push('s1'); if (b) r.push('s2'); if (a && b) r.push('leg');

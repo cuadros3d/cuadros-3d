@@ -4637,6 +4637,7 @@
 
         sfx.playSuperpower(chosen.id === 'low_gravity' ? 'slowmo' : 'sonic');
         showEventToast('EVENTO ALEATORIO · CAOS', chosen.title, chosen.sub, chosen.bg, chosen.tagCol);
+        if (mp.active && mp.isHost) { try { broadcastFromHost({ type: 'VAR_EVT', a: 'EVENTO ALEATORIO · CAOS', b: chosen.title, c: chosen.sub, d: chosen.bg, e: chosen.tagCol, sp: chosen.id === 'low_gravity' ? 'slowmo' : 'sonic' }); } catch (e) {} }
         appendChatMessage('SISTEMA', `${chosen.title} — ${chosen.sub}`, false);
         updateSuperpowerHUD();
       }
@@ -6714,9 +6715,16 @@
       }
 
       // Habilidades secretas únicas de cada personaje (~11% de activación al devolver)
+      (function sfxRecorder() {
+        ['playSecretKick', 'playSuperpower', 'playSecretFanfare', 'playSaveChime', 'playBark', 'playMJ', 'playApplause', 'playSarpe'].forEach(n => {
+          const o = sfx[n]; if (typeof o !== 'function') return;
+          sfx[n] = function () { if (sfx._rec) sfx._rec.push([n, Array.prototype.slice.call(arguments)]); return o.apply(sfx, arguments); };
+        });
+      })();
       function maybeTriggerCharacterSecretAbility(hitter, isRescue) {
         if (game.servePending || isRescue || !hitter || !hitter.secretSkill || game.powers.angelBusy) return false;
         if (Math.random() > 0.11) return false;
+        sfx._rec = [];
 
         const skill = hitter.secretSkill;
         let skillLabel = '';
@@ -6944,8 +6952,11 @@
           if (game.screenState === 'PLAYING') {
             showEventToast('HABILIDAD DE PERSONAJE', skillLabel, skillSub, '#18181b', '#eab308');
           }
+          const _rc = sfx._rec; sfx._rec = null;
+          if (mp.active && mp.isHost) { try { broadcastFromHost({ type: 'SKILL_EVT', l: skillLabel, s: skillSub, r: _rc || [] }); } catch (e) {} }
           return true;
         }
+        sfx._rec = null;
         return false;
       }
 
@@ -8336,7 +8347,13 @@
           applySnapshotFromHost(msg);
         } else if (msg.type === 'SFX') {
           try { if (msg.id === 'eunice' && sfx.playEunice) sfx.playEunice(); } catch (e) {}
+        } else if (msg.type === 'SKILL_EVT') {
+          try {
+            if (game.screenState === 'PLAYING') showEventToast('HABILIDAD DE PERSONAJE', msg.l || '', msg.s || '', '#18181b', '#eab308');
+            (msg.r || []).forEach(c => { const f = sfx[c[0]]; if (typeof f === 'function' && /^play(SecretKick|Superpower|SecretFanfare|SaveChime|Bark|MJ|Applause|Sarpe)$/.test(c[0])) f.apply(sfx, c[1] || []); });
+          } catch (e) {}
         } else if (msg.type === 'VAR_EVT') {
+          try { if (msg.sp) sfx.playSuperpower(msg.sp); } catch (e) {}
           try { showEventToast(msg.a || '', msg.b || '', msg.c || '', msg.d || '#18181b', msg.e || '#fde047'); } catch (e) {}
         } else if (msg.type === 'MATCH_END') {
           if (window.mpShowEnd) window.mpShowEnd(msg);
@@ -13822,7 +13839,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb62';
+      const APP_VER = 's2-fb63';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'

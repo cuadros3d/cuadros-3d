@@ -9539,6 +9539,7 @@ const MT2=(id,title,obj,opp,spd,rea,agg,ball,lives,ai,sp,size,extra)=>{const m=M
 
 // ---------- "ANTERIORMENTE…": resumen de la Temporada 1 según las decisiones del jugador ----------
 const SC=(f,to,l,d,t,c)=>({...S(f,to,l,d,t),c});
+const SCP=(f,to,l,d,t,c,pose)=>({...SC(f,to,l,d,t,c),pose});
 function s2RecapShots(f){
   f=f||{};const al=(()=>{try{return s1AllyScore(f);}catch(e){return 0;}})();
   let key='retador';try{key=s1PickEnding(f);}catch(e){}
@@ -9772,6 +9773,7 @@ const S2CAST='<div class="cr-name">BRIAN <span class="cr-sub">· el entrenador</
 STORY_CHAPTERS_S2[0].steps.push(S2_CH_END(1));
 
 // ---------- CAPÍTULO 2 ----------
+const S2GATE=(st,g)=>{st.gate=g;return st;};
 const S2_INJ={
  Memo:f=>[['Memo',"Tranquilos, no pasa na…"],['Narrador',"Un crujido seco. Memo cae sobre la cancha con las manos en la rodilla."],['Corrales',"¡Entrenador! ¡No se mueva, Memo, no se mueva!"],['Memo',"Estoy… estoy bien. Solo un segundo."],
   [B,"No estás bien, Memo.",[
@@ -9798,7 +9800,7 @@ STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"
   S([8,3,6],[4,2.4,2],[0,1.5,-3],5,"Cada uno cargaba en la mochila algo que no era un uniforme."),
   S([0,10,-10],[0,6,-4],[0,1,8],5,"Y en tres días, Bosque Verde llegaría a su cancha.")],
   [[B,0,10],['Warner',-8,0],['Memo',8,0],['Sibaja',-4,-5],['Corrales',4,-5],['Sebastián',-10,-6],['Amanda',10,-6]]),
- EXP2('s2c2x',"Primer entrenamiento: habla con cada jugador y ayúdalos con sus asuntos. Opcional: Camila, Papu y Karime.",[
+ S2GATE(EXP2('s2c2x',"Primer entrenamiento: habla con cada jugador y ayúdalos con sus asuntos. Opcional: Camila, Papu y Karime.",[
   ['Warner',-9,-1,[
    ['Warner',"Llegué a las cinco y media, entrenador. Antes que usted, como prometí.",null,'!met_brayan2&brayan_peace=cold'],
    ['Warner',"Capitán de verdad, no de adorno. Eso dijimos. ¿Calentamos juntos?",null,'!met_brayan2&brayan_peace=yes'],
@@ -9861,7 +9863,7 @@ STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"
   ['Karime',-12,7,[
    ['Karime',"Mi libreta dice: cualquier ejercicio intenso tiene riesgo. Sprints para Memo, voleas repetidas para Sibaja, lanzarse a las pelotas para Warner.",[["Gracias, Karime. Lo tendré en cuenta.",{met_karime2:1}]],'!met_karime2'],
    ['Karime',"Si necesitas un reemplazo, tengo una lista de nombres.",null,'met_karime2']],0]
- ]),
+ ]),{npc:'Corrales',go:"Estoy listo. A entrenar.",t:"Ya hablaste con el equipo. Todavía puedes recorrer el patio y el colegio: hay objetos perdidos, pistas y gente con asuntos pendientes. Cuando quieras, empieza el último ejercicio de la mañana. ¿Qué haces?"}),
  DL('s2c2d1',[
   [B,"Bien, equipo. Último ejercicio de la mañana. Tienen que elegir: ¿qué prefieren practicar hoy?"],
   ['Corrales',"Yo recomiendo equilibrio de todo un poco, pero mi cuaderno dice que sprints completos mejoran la resistencia."],
@@ -9870,8 +9872,25 @@ STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"
    ["Voleas y remates, con Sibaja a la cabeza.",{drill:'volea'}],
    ["Defensa lateral: lanzarse a las pelotas difíciles.",{drill:'defensa'}]],null,0,0,'entreno']]),
  f=>{const who=(f.drill==='sprint')?(f.memo_doctor?'Sibaja':'Memo'):(f.drill==='volea'?'Sibaja':'Warner');
-   const lines=S2_INJ[who](f);lines.push(['Narrador',"Se necesita un reemplazo. Y se necesita ya.",[["Entendido.",{injured:who}]]]);
-   return DL('s2c2inj',lines);},
+   const L=S2_INJ[who](f),P={Memo:[8,0],Sibaja:[-4,-5],Warner:[-8,0]}[who],px=P[0],pz=P[1];
+   const base=[['Warner',-8,0],['Memo',8,0],['Sibaja',-4,-5],['Corrales',4,-5],['Sebastián',-10,-6],['Amanda',10,-6]];
+   const faceInj=base.map(c=>[c[0],c[1],c[2],px,pz]);
+   const gather=[[B,px+0.4,pz+2.3,px,pz]];let gi=0;const others=base.filter(c=>c[0]!==who);
+   others.forEach(c=>{const a=-0.2+gi*0.95;gi++;gather.push([c[0],px+Math.sin(a)*2.6+(gi%2?0.4:-0.4),pz+Math.cos(a)*2.6*0.8-0.6,px,pz]);});
+   gather.push([who,px,pz,px+2,pz+2]);
+   const drillTxt={sprint:"Último ejercicio de la mañana: sprints de cancha completa. Todo el equipo a la vez, hombro con hombro.",volea:"Último ejercicio de la mañana: voleas y remates, con Sibaja a la cabeza.",defensa:"Último ejercicio de la mañana: defensa lateral, lanzarse a las pelotas difíciles."}[f.drill]||"Último ejercicio de la mañana.";
+   const quote=L[0][0]+': «'+L[0][1]+'»';
+   const cast0=[[B,0,10],...base];
+   const fall=SCP([px-2.6,0.8,pz+4.6],[px-1.2,0.6,pz+3.4],[px,0.5,pz],5.5,L[1][1],faceInj.concat([[B,0,10,px,pz]]),{[who]:1});fall.snd=1;
+   const cine=CINE('s2c2injc',[S([0,22,30],[0,11,21],[0,1,0],4.5,drillTxt),
+    SC([px+4.5,2.3,pz+7.5],[px+2.2,1.9,pz+4.6],[px,1.5,pz],4.5,quote,cast0),
+    fall,
+    SCP([px+7,5.5,pz+9],[px+4,4,pz+6],[px,0.7,pz],5,"Todos corrieron hacia él. El entrenamiento se detuvo.",gather,{[who]:1}),
+    SCP([px+0.8,1.5,pz+5.4],[px+0.4,1.2,pz+3.6],[px,0.5,pz],4.5,"Brian se arrodilló a su lado.",gather,{[who]:1})],cast0);
+   return cine;},
+ f=>{const who=(f.drill==='sprint')?(f.memo_doctor?'Sibaja':'Memo'):(f.drill==='volea'?'Sibaja':'Warner');
+   const rest=S2_INJ[who](f).slice(2);rest.push(['Narrador',"Se necesita un reemplazo. Y se necesita ya.",[["Entendido.",{injured:who}]]]);
+   return DL('s2c2inj',rest);},
  f=>DL('s2c2d3',[
   [B,"Necesito a alguien que ocupe su lugar. No puedo jugar con cinco."],
   ['Karime',"Tengo cuatro nombres en la libreta."],
@@ -10489,7 +10508,7 @@ const S1C5={id:5,title:"Capítulo 5: El Montaje",subtitle:"Todo el patio lo apoy
   return DL('s1c5k3',[['Memo',"Te queda energía para una sesión más con "+nm+". Pero una sesión extra te cuesta: llegarás cansado a la final con una vida menos. ¿Qué haces?",[
    ["Una más. Quiero llegar con todo.",{s1_p3:rest,s1_tired:1,'+sty_grit':1,['+s1t_'+rest]:1},'Memo',"Tienes fuego. Cuida que no te queme."],
    ["Descanso. Llegar entero también es ganar.",{s1_p3:'none','+sty_heart':1},'Memo',"Eso. El cuerpo es el último compañero."]],null,0,0,'extra']]);},
- f=>{const w=f.s1_p3;if(!w||w==='none')return {type:'skip'};return MT2('s1c5_'+w,w==='mauro'?"Sesión extra con Mauro":w==='dylan'?"Sesión extra con Dylan":"Sesión extra con Karime",w==='karime'?"Aguanta 35 segundos con la cabeza fría":"Gana el sparring",w==='mauro'?'Mauro':w==='dylan'?'Dylan':'Karime',1.04,1.04,0.84,w==='dylan'?1.26:1.16,3,3,false,w==='mauro'?4:w==='dylan'?5:2,w==='karime'?{survive:35,theme:'atardecer'}:w==='mauro'?{hazards:['wind'],rivals:['Ernesto','Papu']}:{rivals:['Ernesto','Papu','Mauro']});},
+ f=>{const w=f.s1_p3;if(!w||w==='none')return DL('s1c5pre',[['Narrador',"Terminó el entrenamiento y decidiste descansar. Ya no hay más sesiones. Lo que viene es la revancha del capítulo: Nacho te espera en la cancha."]]);return MT2('s1c5_'+w,w==='mauro'?"Sesión extra con Mauro":w==='dylan'?"Sesión extra con Dylan":"Sesión extra con Karime",w==='karime'?"Aguanta 35 segundos con la cabeza fría":"Gana el sparring",w==='mauro'?'Mauro':w==='dylan'?'Dylan':'Karime',1.04,1.04,0.84,w==='dylan'?1.26:1.16,3,3,false,w==='mauro'?4:w==='dylan'?5:2,w==='karime'?{survive:35,theme:'atardecer'}:w==='mauro'?{hazards:['wind'],rivals:['Ernesto','Papu']}:{rivals:['Ernesto','Papu','Mauro']});},
  f=>MT2('s1c5m',"Revancha con Nacho","Gana la revancha (5 jugadores)",'Nacho',1.1,1.08,0.88,1.22,3,3,false,5,{rivals:['Newton','Ernesto','Papu'],theme:'atardecer'}),
  f=>CINE('c5b',[S([0,5,14],[0,9,6],[0,1.5,-2],5,f.s1_nacho==='friend'?"Nacho le tendió la mano. «Ve y gana», le dijo. Ya no era un rival. Era un compañero.":"Nacho se encogió de hombros: «Todavía no te creo del todo». Pero se quedó viéndolo entrenar."),
   S([-8,3,6],[-6,2.6,2],[-4,1.5,0],4,"Mauro y Dylan chocaron los puños. En la grada de arriba, un chico de bata blanca tomaba notas con una calculadora. Newton, del Científico, no se perdía ni un detalle.")],[[B,0,2],['Nacho',0,-2],['Mauro',-5,4],['Dylan',5,4],['Newton',10,10]]),
@@ -11463,12 +11482,21 @@ class StoryUI {
         @media (max-width:900px){#uma-tv{top:46px}#uma-tv .uma-low{max-width:64vw}#uma-tv .uma-txt{font-size:12px;padding:4px 8px}#uma-tv .uma-logo{font-size:12px;padding:4px 6px}#uma-tv .uma-chip{width:26px;font-size:14px}}`;
         document.head.appendChild(st);
         const wrap = document.createElement('div'); wrap.id = 'uma-tv';
-        wrap.innerHTML = '<div class="uma-low"><div class="uma-logo">HUMA<i>TV</i></div><div class="uma-chip"></div><div class="uma-txt"><b></b><span></span></div><button class="uma-vol" title="Voz de los narradores">🔊</button></div>';
+        wrap.innerHTML = '<div class="uma-low"><div class="uma-logo">HUMA<i>TV</i></div><div class="uma-chip"></div><div class="uma-txt"><b></b><span></span></div><button class="uma-vol uma-vs" title="Cambiar voces">🎙</button><button class="uma-vol" title="Voz de los narradores">🔊</button></div>';
         document.body.appendChild(wrap);
         const bug = document.createElement('div'); bug.id = 'uma-bug'; bug.innerHTML = '<u></u> EN VIVO <span>HUMATV</span>'; document.body.appendChild(bug);
         const low = wrap.querySelector('.uma-low'), vol = wrap.querySelector('.uma-vol');
         const refreshVol = () => { vol.textContent = UMA.voiceOn ? '🔊' : '🔇'; };
         vol.addEventListener('click', (e) => { e.stopPropagation(); UMA.voiceOn = !UMA.voiceOn; try { localStorage.setItem('cuadros3d_uma_voice', UMA.voiceOn ? '1' : '0'); } catch (er) {} if (!UMA.voiceOn) { try { speechSynthesis.cancel(); } catch (er) {} } refreshVol(); });
+        const vsb = wrap.querySelector('.uma-vs');
+        vsb.addEventListener('click', (e) => {
+          e.stopPropagation(); const vs = umaVoices(); if (!vs.n) return;
+          let k = 0; try { k = (parseInt(localStorage.getItem('cuadros3d_uma_pair') || '0', 10) || 0) + 1; localStorage.setItem('cuadros3d_uma_pair', String(k % 50)); } catch (er) {}
+          UMA.voices = null; UMA.q = []; UMA.cur = null; UMA.voiceOn = true; try { localStorage.setItem('cuadros3d_uma_voice', '1'); } catch (er) {} refreshVol();
+          const v2 = umaVoices(); vsb.title = 'Voces: ' + (v2.A ? v2.A.name : '?') + ' / ' + (v2.M ? v2.M.name : '?');
+          UMA.q.push({ who: 'A', text: 'Hola, soy Ariana. ¿Así me escuchas mejor?', pri: 9 }, { who: 'M', text: 'Y yo soy Manuel. Si no te gusta, toca otra vez el micrófono.', pri: 9 });
+          UMA.last = performance.now() - 500; umaPump();
+        });
         refreshVol();
         UMA.dom = { wrap, bug, low, chip: wrap.querySelector('.uma-chip'), name: wrap.querySelector('.uma-txt b'), txt: wrap.querySelector('.uma-txt span'), vol };
         return UMA.dom;
@@ -11476,15 +11504,27 @@ class StoryUI {
       function umaVoices() {
         if (UMA.voices && UMA.voices.n) return UMA.voices;
         let all = []; try { all = speechSynthesis.getVoices() || []; } catch (e) {}
-        const es = all.filter(v => /^es/i.test(v.lang));
+        const es = all.filter(v => /^es/i.test(v.lang) || /spanish|español/i.test(v.name));
         if (!es.length) return { n: 0 };
-        const sc = (v) => (/natural|online/i.test(v.name) ? 6 : 0) + (/google/i.test(v.name) ? 3 : 0) + (/es[-_](CR|MX|US|419|AR|CO|CL|PE|GT|PA|UY|VE)/i.test(v.lang) ? 2 : 0);
+        const sc = (v) => {
+          const n = v.name; let x = 0;
+          if (/natural|neural|online|premium|enhanced|mejorad|siri/i.test(n)) x += 8;
+          if (/google/i.test(n)) x += 4;
+          if (/microsoft/i.test(n) && !/online|natural/i.test(n)) x -= 3;
+          if (/espeak|compact|festival|mbrola|novelty/i.test(n)) x -= 9;
+          if (/es[-_](MX|US|419|CR|AR|CO|CL|PE|GT|PA|UY|VE|EC|DO|HN|NI|SV|BO|PY|PR|CU)/i.test(v.lang)) x += 2;
+          if (/es[-_]ES/i.test(v.lang)) x += 0.5;
+          if (v.localService === false) x += 1;
+          return x;
+        };
         const sorted = es.slice().sort((a, b) => sc(b) - sc(a));
-        const fem = /(female|mujer|sabina|helena|laura|paulina|monica|mónica|elvira|dalia|salome|salomé|paloma|camila|lucia|lucía|valentina|marisol|sofia|sofía|elena|maria|maría|ximena|catalina|ana\b|esperanza)/i;
-        const mal = /(\bmale\b|hombre|pablo|raul|raúl|jorge|diego|alvaro|álvaro|arnau|jaime|juan|carlos|enrique|alonso|gonzalo|tomas|tomás|emilio|ricardo|miguel|alejandro)/i;
-        const A = sorted.find(v => fem.test(v.name)) || sorted[0];
-        const M = sorted.find(v => v !== A && mal.test(v.name) && !fem.test(v.name)) || sorted.find(v => v !== A && sc(v) >= sc(A) - 3) || A;
-        UMA.voices = { n: es.length, A, M, same: A === M };
+        const fem = /(female|mujer|sabina|helena|laura|paulina|monica|mónica|elvira|dalia|salome|salomé|paloma|camila|lucia|lucía|valentina|marisol|sofia|sofía|elena|maria|maría|ximena|catalina|ana\b|esperanza|google español de estados|isabella|marina|lupe|paola)/i;
+        const mal = /(\bmale\b|hombre|pablo|raul|raúl|jorge|diego|alvaro|álvaro|arnau|jaime|juan|carlos|enrique|alonso|gonzalo|tomas|tomás|emilio|ricardo|miguel|alejandro|jorge|lorenzo|pedro)/i;
+        const lf = sorted.filter(v => fem.test(v.name)), lm = sorted.filter(v => mal.test(v.name) && !fem.test(v.name));
+        const k = Math.max(0, parseInt((function () { try { return localStorage.getItem('cuadros3d_uma_pair') || '0'; } catch (e) { return '0'; } })(), 10) || 0);
+        const A = (lf.length ? lf : sorted)[k % (lf.length || sorted.length)];
+        let M = (lm.length ? lm : sorted.filter(v => v !== A))[k % ((lm.length ? lm : sorted.filter(v => v !== A)).length || 1)] || A;
+        UMA.voices = { n: es.length, A, M, same: A === M, pairs: Math.max(lf.length || 1, lm.length || 1) };
         return UMA.voices;
       }
       try { if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', () => { UMA.voices = null; }); } catch (e) {}
@@ -11499,33 +11539,50 @@ class StoryUI {
         UMA.q.push(...items);
         umaPump();
       }
+      function umaSpoken(t) {
+        let x = t.replace(/[¡¿«»]/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
+        [[/HumaTV/gi, 'Huma Té Ve'], [/Feith/g, 'Feiz'], [/Brianna/g, 'Briana'], [/Brian\b/g, 'Braian'], [/Warner/g, 'Uórner'], [/Jax/g, 'Yacs'], [/Latveria/g, 'Latvería'], [/Daishi/g, 'Daishi']].forEach(r => { x = x.replace(r[0], r[1]); });
+        x = x.replace(/\b[A-ZÁÉÍÓÚÑ]{3,}\b/g, w => w.charAt(0) + w.slice(1).toLowerCase());
+        return x.replace(/\s+/g, ' ').trim();
+      }
       function umaShow(it) {
         const d = umaDom(); const now = performance.now();
         const isA = it.who === 'A';
-        d.wrap.classList.add('on'); d.low.classList.add('show');
+        if (UMA.capEl) { UMA.capEl.querySelector('b').textContent = isA ? 'ARIANA' : 'MANUEL'; UMA.capEl.querySelector('b').style.color = isA ? '#f9a8d4' : '#93c5fd'; UMA.capEl.querySelector('span').textContent = it.text; UMA.capEl.classList.add('show'); } else { d.wrap.classList.add('on'); d.low.classList.add('show'); }
         d.chip.textContent = isA ? 'A' : 'M'; d.chip.style.background = isA ? '#db2777' : '#1d4ed8';
         d.name.textContent = isA ? 'ARIANA' : 'MANUEL'; d.name.style.color = isA ? '#f9a8d4' : '#93c5fd';
         d.txt.textContent = it.text;
         UMA.cur = it; UMA.lastSpeech = now;
+        if (it.cue && UMA.onCue) { try { UMA.onCue(it.cue); } catch (e) {} }
         const dur = Math.max(2400, 1100 + it.text.length * 58);
         UMA.curEnd = now + dur;
         if (UMA.voiceOn && !(sfx && sfx.muted) && window.speechSynthesis) {
           try {
-            const vs = umaVoices(); const u = new SpeechSynthesisUtterance(it.text.replace(/[¡¿«»]/g, ''));
-            const vv = isA ? vs.A : vs.M; u.lang = (vv && vv.lang) || 'es-419'; if (vv) u.voice = vv;
-            if (vs.same || !vv) { u.pitch = isA ? 1.3 : 0.8; u.rate = isA ? 1.1 : 0.95; } else { u.pitch = isA ? 1.12 : 0.92; u.rate = isA ? 1.1 : 0.97; }
-            u.volume = 1;
-            let started = false; UMA.curEnd = now + 15000;
-            u.onstart = () => { started = true; };
-            u.onend = u.onerror = () => { if (UMA.cur === it) UMA.curEnd = performance.now() + 250; };
+            const vs = umaVoices(); const vv = isA ? vs.A : vs.M;
+            let parts = umaSpoken(it.text).match(/[^.!?…]+[.!?…]*/g) || [umaSpoken(it.text)];
+            parts = parts.map(x => x.trim()).filter(Boolean);
+            const base = (vs.same || !vv) ? (isA ? { r: 1.04, p: 1.2 } : { r: 0.94, p: 0.84 }) : (isA ? { r: 1.04, p: 1.08 } : { r: 0.96, p: 0.93 });
+            let started = false; UMA.curEnd = now + 16000;
+            speechSynthesis.cancel();
+            parts.forEach((txt, i) => {
+              const u = new SpeechSynthesisUtterance(txt);
+              u.lang = (vv && vv.lang) || 'es-419'; if (vv) u.voice = vv;
+              const exc = /!/.test(txt), q = /\?/.test(txt), jit = () => (Math.random() - 0.5) * 0.06;
+              u.rate = Math.max(0.7, Math.min(1.3, base.r + (exc ? 0.05 : 0) + (it.who === 'M' && !exc ? -0.02 : 0) + jit()));
+              u.pitch = Math.max(0.5, Math.min(1.6, base.p + (exc ? 0.06 : 0) + (q ? 0.07 : 0) + jit()));
+              u.volume = 1;
+              if (i === 0) u.onstart = () => { started = true; };
+              if (i === parts.length - 1) u.onend = () => { if (UMA.cur === it) UMA.curEnd = performance.now() + 300; };
+              u.onerror = (ev) => { if (ev && /interrupted|canceled/i.test(ev.error || '')) return; if (UMA.cur === it) UMA.curEnd = performance.now() + 300; };
+              speechSynthesis.speak(u);
+            });
             setTimeout(() => { if (!started && UMA.cur === it) UMA.curEnd = performance.now() + dur; }, 2500);
-            speechSynthesis.cancel(); speechSynthesis.speak(u);
           } catch (e) {}
         }
       }
       function umaPump() {
         const now = performance.now();
-        if (UMA.cur) { if (now < UMA.curEnd) return; UMA.cur = null; UMA.last = now; }
+        if (UMA.cur) { if (now < UMA.curEnd) return; const fin = UMA.cur.fin; UMA.cur = null; UMA.last = now; if (fin) { try { fin(); } catch (e) {} } }
         if (!UMA.q.length) {
           if (UMA.dom && now - UMA.last > 1600) {
             UMA.dom.low.classList.remove('show');
@@ -11537,11 +11594,13 @@ class StoryUI {
         umaShow(UMA.q.shift());
       }
       function umaStop() {
+        UMA.introFor = null;
         UMA.on = false; UMA.q = []; UMA.cur = null; UMA.ended = false; document.body.classList.remove('uma-live');
         try { speechSynthesis.cancel(); } catch (e) {}
         if (UMA.dom) { UMA.dom.low.classList.remove('show'); UMA.dom.wrap.classList.remove('on'); UMA.dom.bug.classList.remove('on'); }
       }
       window.umaBegin = (step) => {
+        const hadIntro = UMA.introFor && step && UMA.introFor === step.id;
         umaStop();
         const info = step && UMA_MATCH[step.id]; if (!info) return;
         const d = umaDom();
@@ -11549,6 +11608,7 @@ class StoryUI {
         d.bug.classList.add('on'); document.body.classList.add('uma-live');
         const f = storyEngine.flags; const first = !f.uma_seen; f.uma_seen = 1;
         const now = performance.now(); UMA.last = now + 1200; UMA.lastSpeech = now + 6000;
+        if (hadIntro) { UMA.datoN = 1; return; }
         let L;
         if (step.id === 's2fm') {
           L = [['A', '¡¡AMIGAS Y AMIGOS DE HUMATV, ESTA ES LA GRAN FINAL!! ¡Les habla Ariana, y el patio entero está temblando!'], ['M', 'Soy Manuel. Dos colegios, un trofeo y una historia que se va a contar durante años.'], ['A', '¡El Colegio Humanístico contra la Academia Latveria! ¡Que empiece el partido de nuestras vidas!'], ['M', info.dato[0]]];
@@ -11558,6 +11618,105 @@ class StoryUI {
           L = [['A', '¡Seguimos en directo por HumaTV! Hoy, ' + info.ronda + ': Humanístico contra ' + info.sch + '.'], ['M', info.dato[0]]];
         }
         UMA.datoN = 1; UMA.q.push(...L.map(l => ({ who: l[0], text: l[1], pri: 5 })));
+      };
+
+      // ---- Presentación de equipos estilo transmisión de fútbol (antes de cada partido de la Copa) ----
+      const UMA_COL = { s2c2m: ['#15803d', '#bbf7d0'], s2c3m: ['#b91c1c', '#fde68a'], s2c4m: ['#be185d', '#fbcfe8'], s2c5m: ['#0369a1', '#bae6fd'], s2c5r: ['#15803d', '#bbf7d0'], s2fm: ['#4d7c0f', '#fef08a'] };
+      function umaFig(name, num, col) {
+        const c = (name === 'Brian' ? { shirt: '#eab308', pants: '#1e293b', skin: '#f5c29b', hairColor: '#27272a' } : findStoryCastConfig(name)) || {};
+        const sk = c.skin || '#d99b66', sh = c.shirt || col, pn = c.pants || '#1f2937', hr = c.hairColor || '#27272a';
+        return '<div class="ui-card"><div class="ui-fig" style="--sk:' + sk + ';--sh:' + sh + ';--pn:' + pn + ';--hr:' + hr + '"><i class="h"></i><i class="hr"></i><i class="a l"></i><i class="a r"></i><i class="b"></i><i class="lg"></i></div><div class="ui-num">' + num + '</div><div class="ui-nm">' + name + '</div></div>';
+      }
+      window.umaIntro = (step, flags, done) => {
+        const info = step && UMA_MATCH[step.id]; if (!info) return false;
+        if (flags && flags['lost_' + step.id] > 0) return false;
+        let root = null;
+        try {
+          try { sfx.init(); } catch (e) {}
+          umaStop();
+          umaDom();
+          if (!document.getElementById('uma-intro-css')) {
+            const st = document.createElement('style'); st.id = 'uma-intro-css';
+            st.textContent = `#uma-intro{position:fixed;inset:0;z-index:9000;font-size:clamp(10px,2.3vmin,19px);color:#fff;font-family:inherit;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#16254d 0%,#070b1c 70%);opacity:0;animation:uiFade .5s forwards}
+            #uma-intro.out{animation:uiOut .45s forwards}
+            @keyframes uiFade{to{opacity:1}} @keyframes uiOut{from{opacity:1}to{opacity:0}}
+            #uma-intro::before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 3.2em,transparent 3.2em 6.4em);animation:uiPan 14s linear infinite}
+            @keyframes uiPan{to{transform:translateX(6.4em)}}
+            #uma-intro .ui-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:1em;padding:.7em 1.1em;background:linear-gradient(90deg,var(--ac),transparent 90%)}
+            #uma-intro .ui-logo{background:linear-gradient(135deg,#dc2626,#7f1d1d);padding:.35em .7em;font-weight:900;font-size:1.5em;letter-spacing:.08em;border:.12em solid #fde047;line-height:1}
+            #uma-intro .ui-logo i{font-style:normal;color:#fde047;font-size:.6em;margin-left:.3em}
+            #uma-intro .ui-cup{font-weight:800;letter-spacing:.18em;font-size:1em;text-shadow:0 2px 6px #000}
+            #uma-intro .ui-round{margin-left:auto;font-weight:900;font-size:1.25em;color:var(--ac2);letter-spacing:.12em;text-shadow:0 2px 6px #000}
+            #uma-intro .ui-title{position:absolute;left:0;right:0;top:34%;text-align:center;display:none}
+            #uma-intro .ui-title b{display:block;font-size:4.2em;line-height:1;font-weight:900;letter-spacing:.06em;text-shadow:0 .08em .5em #000;animation:uiSlam .7s cubic-bezier(.2,1.4,.4,1)}
+            #uma-intro .ui-title span{display:block;margin-top:.6em;font-size:1.5em;letter-spacing:.35em;color:var(--ac2);font-weight:800}
+            #uma-intro.ph-logo .ui-title{display:block}
+            @keyframes uiSlam{from{transform:scale(2.6);opacity:0}to{transform:none;opacity:1}}
+            #uma-intro .ui-stage{position:absolute;left:0;right:0;top:16%;bottom:20%;display:flex;align-items:center;justify-content:center;gap:1.5em}
+            #uma-intro .ui-team{display:none;flex-direction:column;align-items:center;max-width:94vw}
+            #uma-intro.ph-home .ui-home,#uma-intro.ph-away .ui-away,#uma-intro.ph-vs .ui-team{display:flex}
+            #uma-intro.ph-home .ui-home{animation:uiInL .6s cubic-bezier(.2,1.1,.4,1)} #uma-intro.ph-away .ui-away{animation:uiInR .6s cubic-bezier(.2,1.1,.4,1)}
+            @keyframes uiInL{from{transform:translateX(-30%);opacity:0}to{transform:none;opacity:1}} @keyframes uiInR{from{transform:translateX(30%);opacity:0}to{transform:none;opacity:1}}
+            #uma-intro .ui-tag{font-size:.9em;letter-spacing:.3em;font-weight:800;color:var(--c2)}
+            #uma-intro .ui-school{font-size:2.5em;font-weight:900;line-height:1.05;text-align:center;padding:.15em .7em;margin:.15em 0;background:linear-gradient(90deg,transparent,var(--c1) 15%,var(--c1) 85%,transparent);text-shadow:0 .06em .3em #000;letter-spacing:.04em}
+            #uma-intro .ui-coach{font-size:1em;letter-spacing:.2em;font-weight:700;opacity:.9;margin-bottom:.8em}
+            #uma-intro .ui-row{display:flex;gap:.9em;justify-content:center;flex-wrap:wrap}
+            #uma-intro .ui-card{width:7.6em;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:.12em solid var(--c2);border-radius:.5em;padding:.5em .3em .4em;opacity:0;transform:translateY(1.5em);animation:uiCard .45s forwards}
+            @keyframes uiCard{to{opacity:1;transform:none}}
+            #uma-intro .ui-fig{position:relative;width:3.8em;height:7em;margin:0 auto}
+            #uma-intro .ui-fig i{position:absolute;display:block}
+            #uma-intro .ui-fig .h{left:1em;top:0;width:1.8em;height:1.8em;border-radius:50%;background:var(--sk)}
+            #uma-intro .ui-fig .hr{left:.9em;top:-.15em;width:2em;height:1em;border-radius:1em 1em .2em .2em;background:var(--hr)}
+            #uma-intro .ui-fig .b{left:.5em;top:2em;width:2.8em;height:2.7em;border-radius:.4em;background:var(--sh)}
+            #uma-intro .ui-fig .a{top:2.1em;width:.5em;height:2.2em;border-radius:.25em;background:var(--sk)} #uma-intro .ui-fig .a.l{left:0} #uma-intro .ui-fig .a.r{right:0}
+            #uma-intro .ui-fig .lg{left:.85em;top:4.7em;width:2.1em;height:2.3em;border-radius:0 0 .3em .3em;background:var(--pn)}
+            #uma-intro .ui-num{font-weight:900;font-size:1.3em;color:var(--c2);margin-top:.2em;line-height:1}
+            #uma-intro .ui-nm{font-weight:800;font-size:.95em;letter-spacing:.06em;text-transform:uppercase;margin-top:.15em;word-break:break-word}
+            #uma-intro .ui-vs{display:none;font-size:3.6em;font-weight:900;color:#fde047;text-shadow:0 .06em .4em #000;animation:uiSlam .6s cubic-bezier(.2,1.4,.4,1)}
+            #uma-intro.ph-vs .ui-vs{display:block}
+            #uma-intro.ph-vs .ui-team{transform:scale(.8)} #uma-intro.ph-vs .ui-card{width:6.4em;animation:none;opacity:1;transform:none} #uma-intro .ui-nm{white-space:nowrap} #uma-intro.ph-vs .ui-school{font-size:1.6em}
+            #uma-intro .ui-cap{position:absolute;left:50%;bottom:6%;transform:translateX(-50%) translateY(1em);width:min(92vw,52em);background:rgba(8,10,24,.92);border:.14em solid #fde047;border-radius:.6em;padding:.55em 1em;opacity:0;transition:.25s}
+            #uma-intro .ui-cap.show{opacity:1;transform:translateX(-50%)}
+            #uma-intro .ui-cap b{display:block;font-size:.8em;letter-spacing:.16em} #uma-intro .ui-cap span{font-size:1.15em;line-height:1.3}
+            #uma-intro .ui-skip{position:absolute;right:1em;bottom:1em;background:rgba(255,255,255,.15);border:.1em solid #fff;color:#fff;font-weight:800;padding:.4em .9em;border-radius:.4em;cursor:pointer;font-size:.9em;letter-spacing:.1em;z-index:2}`;
+            document.head.appendChild(st);
+          }
+          const rules = step.rules || {}, opp = step.opponent || {};
+          const home = ['Brian'].concat(rules.allies || []);
+          const away = [opp.name].concat(rules.rivals || []).filter(Boolean);
+          const col = UMA_COL[step.id] || ['#334155', '#e2e8f0'];
+          const num = [10, 7, 9, 5, 11, 4, 8];
+          const final = step.id === 's2fm';
+          root = document.createElement('div'); root.id = 'uma-intro'; root.className = 'ph-logo';
+          root.style.setProperty('--ac', col[0]); root.style.setProperty('--ac2', col[1]);
+          const team = (cls, c1, c2, tag, school, coach, names, delay0) => '<div class="ui-team ' + cls + '" style="--c1:' + c1 + ';--c2:' + c2 + '"><div class="ui-tag">' + tag + '</div><div class="ui-school">' + school + '</div><div class="ui-coach">' + coach + '</div><div class="ui-row">' + names.map((n, i) => umaFig(n, num[i % num.length], c1).replace('<div class="ui-card">', '<div class="ui-card" style="animation-delay:' + (delay0 + i * 0.18) + 's">')).join('') + '</div></div>';
+          const schName = info.sch.replace(/^la /, '').toUpperCase();
+          root.innerHTML = '<div class="ui-top"><div class="ui-logo">HUMA<i>TV</i></div><div class="ui-cup">COPA INTERESCOLAR MÁXIMA</div><div class="ui-round">' + info.ronda.split(',')[0].replace(/^la /, '').toUpperCase() + '</div></div>'
+            + '<div class="ui-title"><b>' + (final ? 'LA GRAN FINAL' : 'EN DIRECTO') + '</b><span>' + (final ? 'HUMANÍSTICO · ' + schName : info.ronda.split(',')[0].replace(/^la /, '').toUpperCase()) + '</span></div>'
+            + '<div class="ui-stage">' + team('ui-home', '#1d4ed8', '#fde047', 'LOCAL', 'COLEGIO HUMANÍSTICO', 'ENTRENADOR · BRIAN', home, 0.35) + '<div class="ui-vs">VS</div>' + team('ui-away', col[0], col[1], 'VISITANTE', schName, 'EQUIPO RIVAL', away, 0.35) + '</div>'
+            + '<div class="ui-cap"><b></b><span></span></div><button class="ui-skip">SALTAR ▸▸</button>';
+          document.body.appendChild(root);
+          UMA.introFor = step.id; UMA.id = step.id; UMA.info = info; UMA.capEl = root.querySelector('.ui-cap');
+          const nm = (a) => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : (a[0] || '');
+          const f = storyEngine.flags; const first = !f.uma_seen; f.uma_seen = 1;
+          let closed = false, padRaf = 0;
+          const onKey = (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); skip(); } };
+          const close = () => { if (closed) return; closed = true; UMA.onCue = null; UMA.capEl = null; document.removeEventListener('keydown', onKey, true); cancelAnimationFrame(padRaf); root.classList.add('out'); setTimeout(() => { try { root.remove(); } catch (e) {} done(); }, 460); };
+          const skip = () => { UMA.q = []; UMA.cur = null; try { speechSynthesis.cancel(); } catch (e) {} close(); };
+          root.querySelector('.ui-skip').addEventListener('click', (e) => { e.stopPropagation(); skip(); });
+          document.addEventListener('keydown', onKey, true);
+          const padPoll = () => { if (closed) return; try { const gp = (navigator.getGamepads && navigator.getGamepads()) || []; for (const g of gp) { if (g && g.connected && [0, 2, 3, 9].some(i => g.buttons[i] && g.buttons[i].pressed)) { skip(); return; } } } catch (e) {} padRaf = requestAnimationFrame(padPoll); };
+          setTimeout(() => { if (!closed) padRaf = requestAnimationFrame(padPoll); }, 900);
+          UMA.onCue = (c) => { root.className = 'ph-' + c; if (c === 'logo') { try { sfx.playStudioFanfare && sfx.playStudioFanfare(); } catch (e) {} } else { try { sfx.playCrowdCheer && sfx.playCrowdCheer(); } catch (e) {} } };
+          let L;
+          if (final) L = [['A', '¡¡Amigas y amigos de HumaTV, esta es la gran final!! ¡Les habla Ariana, y el patio entero está temblando!', 'logo'], ['M', 'Soy Manuel. Dos colegios, un trofeo y una historia que se va a contar durante años.'], ['A', '¡Presentamos al equipo local! ¡El Colegio Humanístico, dirigido por el entrenador Brian!', 'home'], ['M', 'Salen a la cancha ' + nm(home) + '.'], ['A', '¡Y enfrente, ' + info.sch + '!', 'away'], ['M', 'Sus jugadores: ' + nm(away) + '. ' + info.dato[0]], ['A', '¡El Humanístico contra ' + info.sch + '! ¡Que empiece el partido de nuestras vidas!', 'vs']];
+          else if (first) L = [['A', '¡Muy buenas tardes, amigos de HumaTV! ¡Les habla Ariana, y el patio del Humanístico está que explota!', 'logo'], ['M', 'Y yo soy Manuel. Les damos la bienvenida a la Copa Interescolar Máxima: seis colegios, un solo campeón.'], ['A', '¡Hoy, ' + info.ronda + '! Presentamos al equipo local: ¡el Colegio Humanístico, con el entrenador Brian!', 'home'], ['M', 'Salen a la cancha ' + nm(home) + '.'], ['A', '¡Y enfrente, ' + info.sch + '!', 'away'], ['M', 'Sus jugadores: ' + nm(away) + '. ' + info.dato[0]], ['A', '¡Humanístico contra ' + info.sch + '! ¡Que empiece el partido!', 'vs']];
+          else L = [['A', '¡Seguimos en directo por HumaTV! Hoy, ' + info.ronda + ': el Humanístico contra ' + info.sch + '.', 'logo'], ['M', 'Por el Humanístico: ' + nm(home) + '.', 'home'], ['A', '¡Y por ' + info.sch + ': ' + nm(away) + '!', 'away'], ['M', info.dato[0]], ['A', '¡Que empiece el partido!', 'vs']];
+          const items = L.map(l => ({ who: l[0], text: l[1], cue: l[2], pri: 9 }));
+          items[items.length - 1].fin = () => setTimeout(close, 900);
+          UMA.q = items; UMA.last = performance.now() - 200; umaPump();
+          return true;
+        } catch (e) { try { if (root) root.remove(); } catch (er) {} UMA.capEl = null; UMA.onCue = null; return false; }
       };
       window.umaStop = umaStop;
       window.umaElim = (loser, killerId, loserSq) => {
@@ -12636,7 +12795,7 @@ class StoryUI {
         const m = createCharacterModel(cfg, true, name, false, false); const ud = m.userData;
         if (ud.applyBodyShape) { ud.applyBodyShape(cfg.bodyType || 'standard', cfg.heightType || 'medium'); ud.applyHeadStyle(cfg.hairStyle || 'short', cfg.shirt); }
         if (ud.sprite) { ud.sprite.position.y = cfg.heightType === 'tall' ? 2.46 : (cfg.heightType === 'short' ? 2.12 : 2.28); if (ud.sprite.material.map) ud.sprite.material.map.dispose(); ud.sprite.material.map = makeNameSprite(name, false, false, false); ud.sprite.material.needsUpdate = true; ud.sprite.material.depthTest = false; ud.sprite.renderOrder = 999; }
-        m.position.set(x, 0, z); m.rotation.y = Math.atan2(-x, 8 - z); scene.add(m); return m;
+        m.userData.castName = name; m.position.set(x, 0, z); m.rotation.y = Math.atan2(-x, 8 - z); scene.add(m); return m;
       }
       function setBrianSkin() {
         const b = CUSTOM_CLASSMATES.find(c => c.name === 'Brayan');
@@ -12717,6 +12876,8 @@ class StoryUI {
         camera.position.set(sh.f.x + (sh.to.x - sh.f.x) * e, sh.f.y + (sh.to.y - sh.f.y) * e, sh.f.z + (sh.to.z - sh.f.z) * e);
         camera.lookAt(sh.l.x, sh.l.y, sh.l.z);
         if (s._shot !== idx) { if (sh.c && idx > 0) { try { setCast(sh.c); } catch (e) {} } s._shot = idx; s._hint = false; const el = document.getElementById('cine-subtitle'); if (el) el.textContent = sh.t; if (s.tv) tvSet(sh.v || 0); }
+        if (sh.pose) { const k = Math.min(1, (s._t / Math.max(0.01, sh.d)) * (sh.snd ? 3.4 : 12)); Object.keys(sh.pose).forEach(nm => { CAST.forEach(m => { if (m && m.userData && m.userData.castName === nm) { m.rotation.x = -1.4 * k; m.position.y = 0.2 * k; m.rotation.z = Math.sin(performance.now() / 170) * 0.035 * k; } }); }); }
+        if (sh.snd && s._sndShot !== idx) { s._sndShot = idx; try { sfx.playHit(1, 0, true); } catch (e) {} }
         if (!s._hint && s._t >= Math.min(sh.d, 1.2)) { s._hint = true; const el = document.getElementById('cine-subtitle'); if (el && sh.t) el.textContent = sh.t + '  ▸'; }
       }
       window.storyCineNext = () => {
@@ -13560,7 +13721,7 @@ class StoryUI {
           if (EX.step.npcs.every(p => !p.req || EX.talked[p.name]) && !EX.finishing && (!EX.step.need || exCond(EX.step.need, schFlags()))) {
             if (EX.step.gate && !EX._gateOk) {
               if (EX._gateBusy) return; EX._gateBusy = true; storyEngine.state = 'DIALOGUE';
-              const g = EX.step.gate, gd = DL('gate_' + EX.step.id, [['Narrador', g.t, [["Seguir explorando un rato.", { gate_go: 0 }], ["Estoy listo. Vamos al partido.", { gate_go: 1 }]]]]);
+              const g = EX.step.gate, gd = DL('gate_' + EX.step.id, [['Narrador', g.t, [["Seguir explorando un rato.", { gate_go: 0 }], [g.go || "Estoy listo. Vamos al partido.", { gate_go: 1 }]]]]);
               storyUI.openDialogue(gd, EX.chapter, schFlags(), (nf) => {
                 if (!EX) return; EX._gateBusy = false; storyEngine.state = 'EXPLORE'; storyUI.hideAllOverlays(); storyUI.setChapterBadge(EX.chapter, 'Explora');
                 if (nf && Number(nf.gate_go) === 1) {
@@ -13850,7 +14011,9 @@ class StoryUI {
           endExplore(); clearCast(); players.forEach(p => { p.outOfMatch = false; });
           storyUI.hideAllOverlays();
           storyUI.setChapterBadge(chapter, step.title);
-          setupStoryMatchInGame(step, chapter, onMatchResult);
+          const goMatch = () => setupStoryMatchInGame(step, chapter, onMatchResult);
+          let handled = false; try { handled = !!(window.umaIntro && window.umaIntro(step, flags, goMatch)); } catch (e) { handled = false; }
+          if (!handled) goMatch();
         },
         onPauseChange: (isPaused) => {
           storyUI.showPauseMenu(isPaused);
@@ -14643,7 +14806,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb84';
+      const APP_VER = 's2-fb85';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'

@@ -4418,6 +4418,17 @@
 
         setScreenState('REPLAY');
         sfx.playEpicReplayTheme();
+        if (mp.active && mp.isHost) { try { broadcastFromHost({ type: 'REPLAY_EVT', l: loserName, k: killerName || '' }); } catch (e) {} }
+      }
+
+      // Cliente online: graba sus propios fotogramas (de lo que ve) para poder repetir la jugada
+      function recordClientReplayFrame() {
+        if (game.screenState !== 'PLAYING' || !ballMesh.visible) return;
+        game.replay.buffer.push({
+          ball: { x: ballMesh.position.x, y: ballMesh.position.y, z: ballMesh.position.z, scale: ballMesh.scale.x || 1 },
+          players: players.map(p => ({ id: p.id, x: p.mesh.position.x, y: p.mesh.position.y, z: p.mesh.position.z, square: p.square, visible: p.mesh.visible, swing: 0, kick: 0 }))
+        });
+        if (game.replay.buffer.length > 220) game.replay.buffer.shift();
       }
 
       function finishSquare1Replay() {
@@ -8330,6 +8341,7 @@
           if (window.teamPickHide) window.teamPickHide();
         } else if (msg.type === 'START_MATCH') {
           if (window.teamPickHide) window.teamPickHide();
+          const _av = (typeof APP_VER !== 'undefined' ? APP_VER : ''); if (_av && msg.ver !== _av) { setTimeout(() => { try { showEventToast('⚠️ VERSIÓN DISTINTA', 'Tú: ' + _av + ' · Host: ' + (msg.ver || 'anterior'), 'Actualicen todos para ver habilidades y repeticiones', '#7f1d1d', '#fecaca'); } catch (e) {} }, 2500); }
           if (msg.mode) mp.selectedMode = msg.mode;
           if (typeof msg.lives === 'number') mp.selectedLives = msg.lives;
           mp.selectedVariant = msg.variant || 'std'; mp.selectedKingMin = msg.kmin || 3;
@@ -8347,6 +8359,8 @@
           applySnapshotFromHost(msg);
         } else if (msg.type === 'SFX') {
           try { if (msg.id === 'eunice' && sfx.playEunice) sfx.playEunice(); } catch (e) {}
+        } else if (msg.type === 'REPLAY_EVT') {
+          try { if (game.screenState === 'PLAYING') startSquare1DefeatedReplay(msg.l || '', msg.k || '', null); } catch (e) {}
         } else if (msg.type === 'SKILL_EVT') {
           try {
             if (game.screenState === 'PLAYING') showEventToast('HABILIDAD DE PERSONAJE', msg.l || '', msg.s || '', '#18181b', '#eab308');
@@ -9103,7 +9117,7 @@
         }));
 
         broadcastFromHost({
-          type: 'START_MATCH',
+          type: 'START_MATCH', ver: (typeof APP_VER !== 'undefined' ? APP_VER : ''),
           slots,
           mode: mp.selectedMode,
           lives: mp.selectedLives,
@@ -13839,7 +13853,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb63';
+      const APP_VER = 's2-fb64';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -15288,6 +15302,7 @@ class StoryUI {
           } else {
             updateClientBall(now);
             syncPlayersPositions(false, timeSec);
+            recordClientReplayFrame();
             if (now - (mp.lastPingTime || 0) > 2000) {
               mp.lastPingTime = now;
               sendToHost({ type: 'PING', t: performance.now(), rtt: mp.rtt || 0 });

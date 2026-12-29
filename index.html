@@ -738,6 +738,15 @@
           <input id="opt-sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.1" class="w-full cursor-pointer" />
         </div>
 
+        <div class="bg-white border-2 border-[#18181b] p-3 space-y-2" id="vol-box">
+          <div class="font-sport font-extrabold uppercase text-base text-[#18181b]">Volumen</div>
+          <div class="flex items-center gap-2"><span class="w-20 font-mono-tech text-xs font-bold">General</span><input data-vol="m" type="range" min="0" max="100" class="flex-1 cursor-pointer" /><span data-volv="m" class="w-9 text-right font-mono-tech text-xs">100</span></div>
+          <div class="flex items-center gap-2"><span class="w-20 font-mono-tech text-xs font-bold">Efectos</span><input data-vol="fx" type="range" min="0" max="100" class="flex-1 cursor-pointer" /><span data-volv="fx" class="w-9 text-right font-mono-tech text-xs">100</span></div>
+          <div class="flex items-center gap-2"><span class="w-20 font-mono-tech text-xs font-bold">Voces</span><input data-vol="voz" type="range" min="0" max="100" class="flex-1 cursor-pointer" /><span data-volv="voz" class="w-9 text-right font-mono-tech text-xs">100</span></div>
+          <div class="flex items-center gap-2"><span class="w-20 font-mono-tech text-xs font-bold">Música</span><input data-vol="mus" type="range" min="0" max="100" class="flex-1 cursor-pointer" /><span data-volv="mus" class="w-9 text-right font-mono-tech text-xs">100</span></div>
+          <div class="flex items-center gap-2"><span class="w-20 font-mono-tech text-xs font-bold">Ambiente</span><input data-vol="amb" type="range" min="0" max="100" class="flex-1 cursor-pointer" /><span data-volv="amb" class="w-9 text-right font-mono-tech text-xs">100</span></div>
+        </div>
+
         <div class="bg-white border-2 border-[#18181b] p-3 space-y-2.5">
           <div class="flex items-center justify-between">
             <div class="text-sm font-bold text-[#18181b]">Modo de Mira</div>
@@ -1083,6 +1092,7 @@
         musicStep: 0,
         trackId: 0,
         startSchoolAmbience() {
+          this._set('amb');
           if (this.ambientStarted || !this.ctx) return;
           this.ambientStarted = true;
           try {
@@ -1109,6 +1119,7 @@
 
             setInterval(() => {
               if (this.ambientMuted || !this.ctx || this.ctx.state !== 'running') return;
+              this._set('amb');
               const now = this.ctx.currentTime;
               if (Math.random() < 0.78) {
                 const chirp = this.ctx.createOscillator();
@@ -1347,7 +1358,7 @@
           try {
             if (!this.ctx) {
               const AudioCtx = window.AudioContext || window.webkitAudioContext;
-              if (AudioCtx) this.ctx = new AudioCtx();
+              if (AudioCtx) { this.ctx = new AudioCtx(); this._mkBuses(); }
             }
             if (this.ctx && this.ctx.state === 'suspended') {
               this.ctx.resume();
@@ -1356,6 +1367,23 @@
             this.startSchoolAmbience();
           } catch (e) {}
         },
+        // ---- volúmenes por canal: general, efectos (fx), voces (voz), música (mus), ambiente (amb)
+        vol: (function () { const d = { m: 1, fx: 1, voz: 1, mus: 1, amb: 1 }; try { const o = JSON.parse(localStorage.getItem('cuadros3d_vol') || '{}'); Object.keys(d).forEach(k => { if (typeof o[k] === 'number') d[k] = Math.max(0, Math.min(1, o[k])); }); } catch (e) {} return d; })(),
+        _ch: 'fx',
+        _set(ch) { this._ch = ch; if (!this._rq) { this._rq = true; Promise.resolve().then(() => { this._rq = false; this._ch = 'fx'; }); } },
+        _mkBuses() {
+          const C = this.ctx, real = C.destination; this._bus = {};
+          this._master = C.createGain(); this._master.connect(real);
+          ['fx', 'voz', 'mus', 'amb'].forEach(k => { const g = C.createGain(); g.connect(this._master); this._bus[k] = g; });
+          Object.defineProperty(C, 'destination', { configurable: true, get: () => (this._bus && this._bus[this._ch]) || real });
+          this.applyVol();
+        },
+        applyVol() {
+          const v = this.vol;
+          if (this._bus) { this._master.gain.value = v.m; ['fx', 'voz', 'mus', 'amb'].forEach(k => { this._bus[k].gain.value = v[k]; }); }
+          try { if (typeof epicAudio !== 'undefined' && epicAudio && this.epicActive) epicAudio.volume = Math.min(1, EPIC_VOL * v.m * v.mus); } catch (e) {}
+        },
+        setVol(k, x) { this.vol[k] = Math.max(0, Math.min(1, x)); this.applyVol(); try { localStorage.setItem('cuadros3d_vol', JSON.stringify(this.vol)); } catch (e) {} },
         startBattleLoop() {
           if (this.battleTimer) return;
           const N = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -1366,6 +1394,7 @@
           const tone = (f, type, vol, dur, t0) => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur); o.connect(g); g.connect(this.ctx.destination); o.start(t0); o.stop(t0 + dur + 0.02); };
           this.battleTimer = setInterval(() => {
             if (this.musicMuted || this.epicActive || !this.ctx || this.ctx.state !== 'running') return;
+            this._set('mus');
             if (!(game.story && game.story.active && game.screenState === 'PLAYING')) { step = 0; return; }
             try {
               const i = step % 64, now = this.ctx.currentTime, bar = Math.floor(i / 16);
@@ -1385,6 +1414,7 @@
           const mVol = track.wave === 'sawtooth' ? 0.018 : 0.028;
           this.musicTimer = setInterval(() => {
             if (this.musicMuted || this.epicActive || !this.ctx || this.ctx.state !== 'running') return;
+            this._set('mus');
             if (typeof game !== 'undefined' && game.screenState === 'REPLAY') return;
             if (typeof game !== 'undefined' && game.story && game.story.active && game.screenState === 'PLAYING') return;
             try {
@@ -1600,7 +1630,7 @@
         babble(name) {
           if (this._sk()) return;
           try {
-            const now = performance.now(); if (this._bbT && now - this._bbT < 45) return; this._bbT = now;
+            const now = performance.now(); if (this._bbT && now - this._bbT < 45) return; this._bbT = now; this._set('voz');
             const k = String(name || '').toLowerCase().replace(/[^a-záéíóúñ ]/g, '').trim();
             if (!k || /^(narrador|\?+|nadie|sistema|tú|tu)$/.test(k)) return;
             const V = { valerio: [118, 'sawtooth', 900], memo: [185, 'triangle', 1700], nacho: [255, 'square', 1500], jax: [215, 'sawtooth', 1300], papu: [390, 'triangle', 2600], karime: [330, 'triangle', 2200], dylan: [240, 'square', 1500], mauro: [200, 'triangle', 1600], pizarro: [150, 'sawtooth', 1000], chepe: [295, 'square', 1700], ernesto: [270, 'triangle', 1800], camila: [345, 'sine', 2600], amanda: [310, 'triangle', 2200], sebastián: [215, 'square', 1500], sebastian: [215, 'square', 1500], sibaja: [140, 'sawtooth', 950], corrales: [170, 'square', 1100], 'miss olga': [365, 'sine', 2600], olga: [365, 'sine', 2600], charlie: [180, 'triangle', 1500], newton: [410, 'square', 2000], celeste: [350, 'triangle', 2300], angel: [230, 'square', 1500], brian: [250, 'triangle', 1900] };
@@ -8925,6 +8955,19 @@
       });
       renderFriendsListUI();
 
+      (function volUI() {
+        const box = document.getElementById('vol-box'); if (!box) return;
+        let tk = 0;
+        box.querySelectorAll('input[data-vol]').forEach(inp => {
+          const k = inp.dataset.vol, lab = box.querySelector('[data-volv="' + k + '"]');
+          inp.value = Math.round(sfx.vol[k] * 100); lab.textContent = inp.value;
+          inp.addEventListener('input', () => {
+            lab.textContent = inp.value; try { sfx.init(); } catch (e) {} sfx.setVol(k, inp.value / 100);
+            const n = performance.now(); if (n - tk > 250) { tk = n; try { if (k === 'voz') { sfx.babble('Memo'); setTimeout(() => sfx.babble('Papu'), 90); setTimeout(() => sfx.babble('Valerio'), 180); } else if (k === 'mus' || k === 'amb') { } else sfx.playPickup(); } catch (e) {} }
+          });
+        });
+      })();
+
       document.getElementById('btn-sound-toggle').addEventListener('click', () => {
         sfx.init();
         sfx.muted = !sfx.muted;
@@ -12169,7 +12212,7 @@ class StoryUI {
       function mgRun(id, cb) { MG.run(id, {}, (res) => { res = res || {}; let r = {}; try { r = mgReward(id, res); } catch (e) { console.error(e); } try { cb(res, r); } catch (e) { console.error(e); } }); }
       function startMini(id) {
         if (!EX) return; EX.paused = true; EX.busy = true; storyEngine.state = 'DIALOGUE'; storyUI.hideAllOverlays();
-        ['ex-hud', 'ex-prompt', 'ex-joy', 'ex-album', 'ex-inv', 'ex-hintbtn', 'ex-hintbar', 'inv-ov'].forEach(i => { const el = document.getElementById(i); if (el) el.remove(); });
+        ['ex-hud', 'ex-prompt', 'ex-joy', 'ex-album', 'ex-inv', 'ex-snd', 'ex-hintbtn', 'ex-hintbar', 'inv-ov'].forEach(i => { const el = document.getElementById(i); if (el) el.remove(); });
         mgRun(id, (res, r) => {
           if (!EX) return; EX.paused = false; EX.busy = false; storyEngine.state = 'EXPLORE'; setScreenState('STORY'); storyUI.hideAllOverlays(); storyUI.setChapterBadge(EX.chapter, 'Explora');
           if (id === 'quiz' && res.rank <= 2 && r.first) { EX.flags.t_sebastian = Number(schFlags().t_sebastian || 0) + 1; EX.flags.s2_favors = Number(schFlags().s2_favors || 0) + 1; }
@@ -12302,6 +12345,10 @@ class StoryUI {
         if (document.getElementById('ex-inv') || !EX) return; const b = document.createElement('button'); b.id = 'ex-inv'; b.innerHTML = '🎒<span id="ex-inv-dot" style="display:none;position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:#dc2626;color:#fff;font:800 11px Inter;align-items:center;justify-content:center;border:2px solid #18181b"></span>';
         b.style.cssText = 'position:fixed;top:148px;right:10px;z-index:41;width:42px;height:42px;background:#0ea5e9;color:#fff;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;font-size:20px;cursor:pointer';
         b.onclick = (e) => { e.stopPropagation(); invOpen(); }; document.body.appendChild(b); invScan(true);
+        if (!document.getElementById('ex-snd')) { const q = document.createElement('button'); q.id = 'ex-snd'; q.textContent = '🔊'; q.title = 'Volumen';
+          q.style.cssText = 'position:fixed;top:198px;right:10px;z-index:41;width:42px;height:42px;background:#18181b;color:#fff;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;font-size:20px;cursor:pointer';
+          q.onclick = (e) => { e.stopPropagation(); try { sfx.init(); } catch (er) {} const pf = document.getElementById('pause-footer-actions'); if (pf) pf.classList.add('hidden'); const om = document.getElementById('options-modal'); if (om) om.classList.remove('hidden'); };
+          document.body.appendChild(q); }
       }
       function invOpen() {
         try { sfx.playPaper(); } catch (e) {}
@@ -12900,7 +12947,7 @@ class StoryUI {
         (EX.evts || []).forEach(e => scene.remove(e.mesh)); (EX.bcn || []).forEach(m => scene.remove(m));
         if (SCH.group) SCH.group.visible = false; if (SCH2.group) SCH2.group.visible = false;
         if (EX.zone === 'school') schLook(false);
-        ['ex-hud', 'ex-prompt', 'ex-joy', 'sch-fade', 'ex-album', 'ex-inv', 'ex-hintbtn', 'ex-hintbar', 'inv-ov'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
+        ['ex-hud', 'ex-prompt', 'ex-joy', 'sch-fade', 'ex-album', 'ex-inv', 'ex-snd', 'ex-hintbtn', 'ex-hintbar', 'inv-ov'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
       }
       function interactExplore() {
         if (!EX || storyEngine.state !== 'EXPLORE' || EX.busy) return; const t = nearestInteract(); if (!t) return;
@@ -13775,7 +13822,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb61';
+      const APP_VER = 's2-fb62';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -14935,8 +14982,8 @@ class StoryUI {
         if (!epicAudio) return;
         const start = epicAudio.volume, t0 = performance.now();
         epicFade = setInterval(() => {
-          const k = Math.min(1, (performance.now() - t0) / ms);
-          epicAudio.volume = Math.max(0, Math.min(1, start + (target - start) * k));
+          const k = Math.min(1, (performance.now() - t0) / ms), sc = sfx.vol.m * sfx.vol.mus;
+          epicAudio.volume = Math.max(0, Math.min(1, (start + (target * sc - start) * k)));
           if (k >= 1) { clearInterval(epicFade); epicFade = null; if (done) done(); }
         }, 50);
       }

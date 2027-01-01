@@ -885,6 +885,15 @@
               <button type="button" data-mpvar="king" class="mp-var-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">👑 Rey</button>
               <button type="button" data-mpvar="surv" class="mp-var-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">🛡 Superv. Coop</button>
               <button type="button" data-mpvar="team" class="mp-var-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">⚔️ Equipos</button>
+              <button type="button" data-mpvar="tour" class="mp-var-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">🏆 Torneo</button>
+            </div>
+            <div id="mp-tour-size" class="hidden mt-1.5">
+              <div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">Jugadores del torneo (se rellena con bots)</div>
+              <div class="grid grid-cols-3 gap-1">
+                <button type="button" data-tsz="4" class="mp-tsz-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer">4 · Semis</button>
+                <button type="button" data-tsz="8" class="mp-tsz-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer">8 · Cuartos</button>
+                <button type="button" data-tsz="16" class="mp-tsz-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer">16 · Octavos</button>
+              </div>
             </div>
             <div id="mp-king-time" class="hidden mt-1.5">
               <div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">Duración (Rey / Equipos)</div>
@@ -5363,6 +5372,7 @@
         sfx.playElimination();
         try { if (killerId) { const kk = players.find(x => x.id === killerId); if (kk && kk !== loser) kk.cheerUntil = performance.now() + 2400; } } catch (e) {}
         try { if (window.umaElim) window.umaElim(loser, killerId, loserSq); } catch (e) {}
+        try { if (window.tourPoint) window.tourPoint(loser, killerId); } catch (e) {}
         game.roundNumber += 1;
         spectatorCheerTimer = 1.8;
         const _killerP = killerId ? players.find(p => p.id === killerId) : null;
@@ -5573,6 +5583,7 @@
           }
           if (window.variantOnPointEnd && window.variantOnPointEnd()) return;
           if (matchChampion && game.screenState === 'PLAYING') {
+            if (window.tourDuelEnd && window.tourDuelEnd(matchChampion)) return;
             if (window.progHook) window.progHook('matchEnd', { won: !!matchChampion.isHuman });
             sfx.playSecretFanfare();
             document.getElementById('champion-name-text').textContent = (window.pName ? window.pName(matchChampion) : matchChampion.name);
@@ -5595,7 +5606,7 @@
         };
 
         // Si cayó el Cuadro #1 durante una partida activa, reproducir el Replay épico en cámara lenta
-        if (wasSquare1Defeated && game.screenState === 'PLAYING') {
+        if (wasSquare1Defeated && game.screenState === 'PLAYING' && !mp.tourLive) {
           startSquare1DefeatedReplay(loser.name, killerName, continueAfterPoint);
         } else {
           continueAfterPoint();
@@ -8292,15 +8303,16 @@
           cBtn.className = 'border-2 border-[#18181b] bg-[#eab308] text-[#18181b] py-1.5 px-3 font-sport uppercase font-extrabold text-sm cursor-pointer';
           pBtn.className = 'border-2 border-[#18181b] bg-white text-[#18181b] hover:bg-zinc-100 py-1.5 px-3 font-sport uppercase font-extrabold text-sm cursor-pointer';
         }
-        const _vi = { std: 'Reglas normales (vidas e eliminación)', king: 'Gana quien más tiempo sea REY (cuadro 1), con la duración que elijas. Sin vidas.', surv: 'Todos juntos contra bots cada vez más duros. Corazones compartidos: si cae un humano, pierde el equipo un corazón.', team: 'ROJO vs AZUL (parejos, con bots de relleno). Cada eliminación da 1 punto al equipo contrario: ¡cuidado con golpear a tus compañeros! Gana quien más puntos tenga al acabar el tiempo (o llegue a 15).' };
+        const _vi = { std: 'Reglas normales (vidas e eliminación)', king: 'Gana quien más tiempo sea REY (cuadro 1), con la duración que elijas. Sin vidas.', surv: 'Todos juntos contra bots cada vez más duros. Corazones compartidos: si cae un humano, pierde el equipo un corazón.', tour: 'Eliminatoria por llaves: duelos 1 contra 1 a 3 vidas. Elige 4, 8 o 16 participantes; si faltan jugadores se rellena con bots. Los que no juegan el duelo lo ven como espectadores.', team: 'ROJO vs AZUL (parejos, con bots de relleno). Cada eliminación da 1 punto al equipo contrario: ¡cuidado con golpear a tus compañeros! Gana quien más puntos tenga al acabar el tiempo (o llegue a 15).' };
         document.querySelectorAll('.mp-var-btn').forEach(b => {
           const on = b.getAttribute('data-mpvar') === (mp.selectedVariant || 'std');
           b.className = 'mp-var-btn border-2 border-[#18181b] ' + (on ? 'bg-[#eab308]' : 'bg-white') + ' text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer';
         });
         const _kt = document.getElementById('mp-king-time'); if (_kt) { _kt.classList.toggle('hidden', mp.selectedVariant !== 'king' && mp.selectedVariant !== 'team'); _kt.querySelectorAll('.mp-kmin-btn').forEach(b => { const on = Number(b.getAttribute('data-mpkmin')) === (mp.selectedKingMin || 3); b.className = 'mp-kmin-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer ' + (on ? 'bg-[#eab308]' : 'bg-white'); b.style.pointerEvents = (mp.isHost || !mp.active) ? '' : 'none'; }); }
+        { const _ts = document.getElementById('mp-tour-size'); if (_ts) { _ts.classList.toggle('hidden', mp.selectedVariant !== 'tour'); _ts.querySelectorAll('.mp-tsz-btn').forEach(b => { const on = Number(b.getAttribute('data-tsz')) === (mp.tourSize || 8); b.className = 'mp-tsz-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer ' + (on ? 'bg-[#eab308]' : 'bg-white'); b.style.pointerEvents = (mp.isHost || !mp.active) ? '' : 'none'; }); } }
         const _vd = document.getElementById('mp-var-desc'); if (_vd) _vd.textContent = _vi[mp.selectedVariant || 'std'];
         document.getElementById('mp-lobby-mode-label').textContent =
-          (mp.selectedMode === 'superpowers' ? 'SUPERPODERES' : 'CLÁSICO') + (mp.selectedVariant === 'king' ? ' · 👑 REY' : mp.selectedVariant === 'surv' ? ' · 🛡 SUPERV. COOP' : mp.selectedVariant === 'team' ? ' · ⚔️ EQUIPOS' : '');
+          (mp.selectedMode === 'superpowers' ? 'SUPERPODERES' : 'CLÁSICO') + (mp.selectedVariant === 'king' ? ' · 👑 REY' : mp.selectedVariant === 'surv' ? ' · 🛡 SUPERV. COOP' : mp.selectedVariant === 'team' ? ' · ⚔️ EQUIPOS' : mp.selectedVariant === 'tour' ? ' · 🏆 TORNEO' : '');
 
         document.querySelectorAll('.mp-lives-opt-btn').forEach(btn => {
           const val = Number(btn.getAttribute('data-mp-lives'));
@@ -8513,6 +8525,8 @@
           });
           setMpStatus(`¡${msg.profile?.name || 'Un amigo'} entró a la sala!`);
           try { progPill('🙋 ' + (msg.profile?.name || 'Un amigo') + ' se ha unido a la sala'); } catch (e) {}
+        } else if (msg.type === 'TOURSKIP') {
+          if (window.tourSkipVote) window.tourSkipVote(senderId, msg.id);
         } else if (msg.type === 'TEAM_CHOOSE') {
           teamChoose(senderId, msg.t);
         } else if (msg.type === 'CLIENT_INPUT') {
@@ -8626,6 +8640,10 @@
           } catch (e) {}
         } else if (msg.type === 'VAR_EVT') {
           try { showEventToast(msg.a || '', msg.b || '', msg.c || '', msg.d || '#18181b', msg.e || '#fde047'); } catch (e) {}
+        } else if (msg.type === 'TOUR') {
+          if (window.tourRecv) window.tourRecv(msg);
+        } else if (msg.type === 'TOURCOM') {
+          if (window.tourCom) window.tourCom(msg);
         } else if (msg.type === 'MATCH_END') {
           if (window.mpShowEnd) window.mpShowEnd(msg);
         } else if (msg.type === 'PONG') {
@@ -8896,6 +8914,7 @@
         mpKeepAwake();
 
         const mySlotIdx = slots.findIndex(s => s.peerId === mp.localPeerId);
+        const hostSpec = mp.isHost && mySlotIdx < 0 && slots.length > 0;
         const reordered = [...slots];
         if (mySlotIdx > 0) {
           const [mine] = reordered.splice(mySlotIdx, 1);
@@ -8906,8 +8925,8 @@
           if (!players[idx]) return;
           const p = players[idx];
           p.name = slotData.name;
-          p.isHuman = idx === 0;
-          p.isRemoteHuman = idx !== 0 && !!slotData.peerId;
+          p.isHuman = idx === 0 && !hostSpec;
+          p.isRemoteHuman = (idx !== 0 || hostSpec) && !!slotData.peerId;
           p.remotePeerId = slotData.peerId || null;
           p._gone = false; p._hitBuf = null;
           p.square = slotData.square;
@@ -8936,7 +8955,9 @@
           }
         });
         for (let i = reordered.length; i < players.length; i++) { players[i].team = null; players[i]._slot = null; teamRingSet(players[i]); }
-        mp.spec = !mp.isHost && mySlotIdx < 0;
+        for (let i = reordered.length; i < players.length; i++) { if (reordered.length < 9) { players[i].outOfMatch = true; players[i].square = 0; players[i].queuePos = -1; players[i].mesh.visible = false; } }
+        if (reordered.length <= 2) { game.activeSquareCount = Math.max(2, reordered.length); syncClosedCourtsVisuals(); }
+        mp.spec = (!mp.isHost && mySlotIdx < 0) || hostSpec;
         if (mp.spec && players[0]) { players[0].isHuman = false; players[0].isRemoteHuman = !!reordered[0].peerId; updatePlayerNameSprite(players[0]); }
         if (window.specSync) window.specSync();
         syncPlayersPositions(true, 0);
@@ -9295,9 +9316,15 @@
         mp.selectedKingMin = Number(btn.getAttribute('data-mpkmin')) || 3;
         syncMpModeAndLivesButtonsUI();
       }));
+      document.querySelectorAll('.mp-tsz-btn').forEach(btn => btn.addEventListener('click', () => {
+        mp.tourSize = Number(btn.getAttribute('data-tsz')) || 8;
+        syncMpModeAndLivesButtonsUI();
+        if (mp.isHost && window.roomOnLobbyChange) window.roomOnLobbyChange();
+      }));
       document.querySelectorAll('.mp-var-btn').forEach(btn => btn.addEventListener('click', () => {
         mp.selectedVariant = btn.getAttribute('data-mpvar') || 'std';
         syncMpModeAndLivesButtonsUI();
+        if (mp.isHost && window.roomOnLobbyChange) window.roomOnLobbyChange();
       }));
       document.querySelectorAll('.mp-lives-opt-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -9329,6 +9356,7 @@
 
       function hostStartMatch() {
         if (!mp.isHost) return;
+        if (mp.selectedVariant === 'tour') { if (window.tourBegin) window.tourBegin(); return; }
         if (mp.selectedVariant === 'team' && !mp.tpGo) { if (!mp.tp) teamPickBegin(); return; }
         const teamMode = mp.selectedVariant === 'team'; mp.tpGo = false;
         mp.clients.forEach(ci => { if (ci) ci.spec = false; });
@@ -14811,7 +14839,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb90';
+      const APP_VER = 's2-fb94';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -15186,11 +15214,12 @@ class StoryUI {
             // ======================================================================
       // SALAS ABIERTAS (lista pública de partidas online)
       // ======================================================================
-      let roomRef = null, roomBeat = null, roomLast = 0, roomTrail = null, roomOffset = 0;
+      let roomRef = null, roomBeat = null, roomLast = 0, roomTrail = null, roomOffset = 0, roomNoVar = false;
       const roomWanted = () => { const c = document.getElementById('mp-public-chk'); return !!(c && c.checked); };
       function roomData() {
         return { uid: FB.user.uid, host: String(progRecord().name).slice(0, 16), mode: mp.selectedMode === 'superpowers' ? 'superpowers' : 'classic',
-          lives: Number(mp.selectedLives) || 0, st: mp.inMatch ? 'p' : 'l', n: Math.max(1, getCurrentLobbyRoster().length), ts: firebase.database.ServerValue.TIMESTAMP, ver: APP_VER };
+          lives: Number(mp.selectedLives) || 0, st: mp.inMatch ? 'p' : 'l', n: Math.max(1, getCurrentLobbyRoster().length), ts: firebase.database.ServerValue.TIMESTAMP, ver: APP_VER,
+          ...(roomNoVar ? {} : { var: ['std', 'king', 'surv', 'team', 'tour'].includes(mp.selectedVariant) ? mp.selectedVariant : 'std', ...(mp.selectedVariant === 'tour' ? { tsz: [4, 8, 16].includes(mp.tourSize) ? mp.tourSize : 8 } : {}) }) };
       }
       function roomPublish(force) {
         if (!mp.isHost || !mp.active || !mp.roomCode || !roomWanted() || !FB.ready || !FB.user) return;
@@ -15199,7 +15228,8 @@ class StoryUI {
         roomLast = Date.now();
         const ref = FB.db.ref('rooms/' + mp.roomCode);
         if (!roomRef) { roomRef = ref; ref.onDisconnect().remove(); }
-        ref.set(roomData()).catch(e => { FB.err = fbErrText(e); setMpStatus('📣 ' + FB.err); roomUnpublish(); });
+        const sentVar = !roomNoVar;
+        ref.set(roomData()).catch(e => { if (sentVar) { roomNoVar = true; roomLast = 0; roomPublish(true); return; } FB.err = fbErrText(e); setMpStatus('📣 ' + FB.err); roomUnpublish(); });
         if (!roomBeat) roomBeat = setInterval(() => { if (!mp.isHost || !mp.active) roomUnpublish(); else roomPublish(true); }, 20000);
       }
       function roomUnpublish() {
@@ -15235,7 +15265,7 @@ class StoryUI {
             const ok = r.ver === APP_VER, full = (r.n || 1) >= 10, playing = r.st === 'p';
             return `<div class="flex items-center gap-2 border-2 border-[#18181b] bg-white px-2 py-1 mb-1">
               <div class="flex-1 min-w-0"><div class="font-sport font-bold text-sm truncate">${esc(T('Sala de ', 'Room of ') + r.host)}</div>
-                <div class="font-mono-tech text-[10px] text-zinc-500">${r.mode === 'superpowers' ? T('SUPERPODERES', 'SUPERPOWERS') : T('CLÁSICO', 'CLASSIC')} · ${r.lives > 0 ? r.lives + ' ' + T('VIDAS', 'LIVES') : '∞'} · ${r.n || 1}/10${playing ? ' · <b class="text-[#7c3aed]">' + T('EN JUEGO', 'LIVE') + '</b>' : ''}</div></div>
+                <div class="font-mono-tech text-[10px] text-zinc-500">${r.var === 'tour' ? '<b class="text-[#b45309]">🏆 ' + T('TORNEO ', 'TOURNAMENT ') + (r.tsz || 8) + '</b> · ' : r.var === 'king' ? '👑 ' + T('REY', 'KING') + ' · ' : r.var === 'team' ? '⚔️ ' + T('EQUIPOS', 'TEAMS') + ' · ' : r.var === 'surv' ? '🛡 ' + T('SUPERV. COOP', 'COOP SURVIVAL') + ' · ' : ''}${r.mode === 'superpowers' ? T('SUPERPODERES', 'SUPERPOWERS') : T('CLÁSICO', 'CLASSIC')}${r.var === 'tour' ? '' : ' · ' + (r.lives > 0 ? r.lives + ' ' + T('VIDAS', 'LIVES') : '∞')} · ${r.n || 1}/10${playing ? ' · <b class="text-[#7c3aed]">' + T('EN JUEGO', 'LIVE') + '</b>' : ''}</div></div>
               ${ok && !full ? `<button type="button" data-room-join="${r.code}" class="border-2 border-[#18181b] ${playing ? 'bg-[#7c3aed]' : 'bg-[#16a34a]'} text-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${playing ? '👁 ' + T('ESPECTAR', 'WATCH') : T('UNIRME', 'JOIN')}</button>`
                 : `<span class="font-mono-tech text-[10px] font-bold text-red-700">${full ? T('LLENA', 'FULL') : T('OTRA VERSIÓN', 'OTHER VERSION')}</span>`}</div>`;
           }).join('');
@@ -18401,6 +18431,406 @@ class StoryUI {
       window.openShop = openShop; window.openPass = openPass; window.openDaily = openDaily;
 
       // =====================================================================
+      // ===== TORNEO: eliminatoria de 4 / 8 / 16 (duelos 1 vs 1 por vidas, bots de relleno) =====
+      (function tournament() {
+        const g = id => document.getElementById(id);
+        const RN = { 2: ['FINAL', 'FINAL'], 4: ['SEMIFINALES', 'SEMIFINALS'], 8: ['CUARTOS DE FINAL', 'QUARTER-FINALS'], 16: ['OCTAVOS DE FINAL', 'ROUND OF 16'] };
+        let E = [], S = null, openBr = false, timers = [], rewardedId = 0, cinPlayed = 0, cinMg = null, cinOv = null, cinN = 0, introT = null, myVoteId = 0, cinKey = null, lastCom = 0, comN = 0, comSeen = 0, lastRx = 0, specPrev = null;
+        const esc2 = x => String(x == null ? '' : x).replace(/[<>&"]/g, '');
+        const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+        const clr = () => { timers.forEach(clearTimeout); timers = []; };
+        const rname = r => { const x = RN[S.size / Math.pow(2, r)] || ['RONDA', 'ROUND']; return T(x[0], x[1]); };
+        const nm = i => i >= 0 ? esc2(S.names[i]) : '—';
+        const meIdx = () => S ? S.pid.indexOf(mp.localPeerId) : -1;
+        const present = i => !!S.hum[i] && !!S.pid[i] && (S.pid[i] === mp.localPeerId || mp.clients.has(S.pid[i]));
+
+        function css() {
+          if (g('tour-css')) return;
+          const st = document.createElement('style'); st.id = 'tour-css';
+          st.textContent = `#tour-ov{position:fixed;inset:0;z-index:840;background:rgba(9,9,11,.93);display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto}#tour-ov.hidden,#tour-pill.hidden{display:none}
+            #tour-ov .tcard{background:#f5f2eb;border:3px solid #18181b;box-shadow:6px 6px 0 #18181b;padding:14px 16px;max-width:98vw;max-height:96vh;overflow:auto;text-align:center;font-family:'Barlow Condensed',sans-serif}
+            #tour-ov .th{font-family:'Anton',sans-serif;font-size:28px;letter-spacing:.03em;line-height:1}
+            #tour-ov .ts{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#52525b;margin-top:4px}
+            #tour-ov .tv{font-family:'Anton',sans-serif;font-size:26px;margin:10px 0 2px;line-height:1.1}#tour-ov .tv i{font-style:normal;color:#dc2626;margin:0 8px;font-size:20px}
+            #tour-ov .tn{font-weight:700;font-size:15px;margin-bottom:6px}
+            #tour-ov .tb{display:flex;gap:10px;justify-content:center;align-items:stretch;margin-top:10px;text-align:left}
+            #tour-ov .tc{display:flex;flex-direction:column;justify-content:space-around;gap:6px;min-width:108px}
+            #tour-ov .tt{font-weight:800;font-size:11px;text-transform:uppercase;text-align:center;color:#52525b}
+            #tour-ov .tm{border:2px solid #18181b;background:#fff}#tour-ov .tm.on{border-color:#ea580c;box-shadow:0 0 0 3px #fde047}
+            #tour-ov .tp{font-weight:700;font-size:13px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:128px}#tour-ov .tp+.tp{border-top:1px solid #d4d4d8}
+            #tour-ov .tp.w{background:#dcfce7;color:#166534}#tour-ov .tp.l{opacity:.45;text-decoration:line-through}#tour-ov .tp.me{color:#1d4ed8}
+            #tour-ov .tbtn{border:3px solid #18181b;background:#eab308;color:#18181b;font-weight:800;font-size:15px;text-transform:uppercase;padding:6px 14px;cursor:pointer;box-shadow:3px 3px 0 #18181b;margin:10px 4px 0;font-family:'Barlow Condensed',sans-serif}
+            #tour-ov .tbtn.dk{background:#18181b;color:#f5f2eb}
+            #tour-cin{position:fixed;inset:0;z-index:860;font-size:clamp(10px,2.3vmin,19px);color:#fff;font-family:'Barlow Condensed',sans-serif;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#16254d 0%,#070b1c 70%);opacity:0;animation:tcFade .5s forwards}
+            #tour-cin.out{animation:tcOut .4s forwards}@keyframes tcFade{to{opacity:1}}@keyframes tcOut{from{opacity:1}to{opacity:0}}
+            #tour-cin::before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 3.2em,transparent 3.2em 6.4em);animation:tcPan 14s linear infinite}@keyframes tcPan{to{transform:translateX(6.4em)}}
+            #tour-cin .tc-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:1em;padding:.7em 1.1em;background:linear-gradient(90deg,#b45309,transparent 90%)}
+            #tour-cin .tc-logo{background:linear-gradient(135deg,#dc2626,#7f1d1d);padding:.35em .7em;font-weight:900;font-size:1.5em;letter-spacing:.08em;border:.12em solid #fde047;line-height:1}#tour-cin .tc-logo i{font-style:normal;color:#fde047;font-size:.6em;margin-left:.3em}
+            #tour-cin .tc-cup{font-weight:800;letter-spacing:.18em;text-shadow:0 2px 6px #000}#tour-cin .tc-rd{margin-left:auto;font-weight:900;font-size:1.25em;color:#fde68a;letter-spacing:.12em;text-shadow:0 2px 6px #000}
+            #tour-cin .tc-title{position:absolute;left:0;right:0;top:32%;text-align:center;display:none}#tour-cin.ph-logo .tc-title{display:block}
+            #tour-cin .tc-title b{display:block;font-family:'Anton',sans-serif;font-weight:400;font-size:4.4em;line-height:1;letter-spacing:.06em;text-shadow:0 .08em .5em #000;animation:tcSlam .7s cubic-bezier(.2,1.4,.4,1)}
+            #tour-cin .tc-title span{display:block;margin-top:.6em;font-size:1.6em;letter-spacing:.35em;color:#fde68a;font-weight:800}@keyframes tcSlam{from{transform:scale(2.6);opacity:0}to{transform:none;opacity:1}}
+            #tour-cin .tc-stage{position:absolute;left:0;right:0;top:16%;bottom:22%;display:flex;align-items:center;justify-content:center;gap:1.5em}
+            #tour-cin .tc-chips{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center;max-width:46em}#tour-cin .tc-chips span{background:rgba(255,255,255,.12);border:.1em solid rgba(255,255,255,.35);padding:.2em .7em;font-weight:800;font-size:1.15em;text-transform:uppercase;letter-spacing:.05em;animation:tcSlam .5s both}#tour-cin .tc-chips span.hm{background:#eab308;color:#18181b;border-color:#fde047}
+            #tour-cin .tc-trophy{font-size:7em;animation:tcSlam .8s cubic-bezier(.2,1.4,.4,1)}
+            #tour-cin .ui-card{width:7.6em;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:.12em solid #fde047;border-radius:.5em;padding:.5em .3em .4em;animation:tcSlam .5s both}
+            #tour-cin .ui-fig{position:relative;width:3.8em;height:7em;margin:0 auto}#tour-cin .ui-fig i{position:absolute;display:block}
+            #tour-cin .ui-fig .h{left:1em;top:0;width:1.8em;height:1.8em;border-radius:50%;background:var(--sk)}#tour-cin .ui-fig .hr{left:.9em;top:-.15em;width:2em;height:1em;border-radius:1em 1em .2em .2em;background:var(--hr)}
+            #tour-cin .ui-fig .b{left:.5em;top:2em;width:2.8em;height:2.7em;border-radius:.4em;background:var(--sh)}#tour-cin .ui-fig .a{top:2.1em;width:.5em;height:2.2em;border-radius:.25em;background:var(--sk)}#tour-cin .ui-fig .a.l{left:0}#tour-cin .ui-fig .a.r{right:0}
+            #tour-cin .ui-fig .lg{left:.85em;top:4.7em;width:2.1em;height:2.3em;border-radius:0 0 .3em .3em;background:var(--pn)}
+            #tour-cin .ui-nm{font-weight:800;font-size:1.1em;letter-spacing:.06em;text-transform:uppercase;margin-top:.3em;word-break:break-word}
+            #tour-cin .ui-vs{font-family:'Anton',sans-serif;font-size:3.6em;color:#fde047;text-shadow:0 .06em .4em #000;animation:tcSlam .6s cubic-bezier(.2,1.4,.4,1)}
+            #tour-cin.ph-champ .ui-card{width:9em}
+            #tour-cin .cf{position:absolute;top:-1em;width:.7em;height:1.1em;opacity:.95;animation:tcFall linear infinite}@keyframes tcFall{to{transform:translateY(110vh) rotate(720deg)}}
+            #tour-cin .ui-cap{position:absolute;left:50%;bottom:6%;transform:translateX(-50%) translateY(1em);width:min(92vw,52em);background:rgba(8,10,24,.92);border:.14em solid #fde047;border-radius:.6em;padding:.55em 1em;opacity:0;transition:.25s}#tour-cin .ui-cap.show{opacity:1;transform:translateX(-50%)}
+            #tour-cin .ui-cap b{display:block;font-size:.85em;letter-spacing:.16em}#tour-cin .ui-cap span{font-size:1.3em;line-height:1.3;font-weight:600}
+            #tour-cin .tc-skip{position:absolute;right:1em;bottom:1em;background:rgba(255,255,255,.15);border:.1em solid #fff;color:#fff;font-weight:800;padding:.4em .9em;border-radius:.4em;cursor:pointer;font-size:1em;letter-spacing:.1em;z-index:2;font-family:inherit}
+            #tour-live{position:fixed;bottom:10px;left:10px;z-index:60;display:none;align-items:center;gap:6px;background:rgba(8,10,24,.82);border:1px solid #fde047;border-radius:6px;padding:3px 8px;color:#fff;font:900 12px 'Barlow Condensed',sans-serif;letter-spacing:.08em}#tour-live span{color:#fde047}#tour-live u{width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;animation:tcBlink 1s infinite alternate}@keyframes tcBlink{to{opacity:.25}}
+            #tour-pill{position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:62;background:#18181b;color:#fde047;border:2px solid #fde047;padding:3px 10px;font:800 12px 'Barlow Condensed',sans-serif;text-transform:uppercase;cursor:pointer;white-space:nowrap}`;
+          document.head.appendChild(st);
+          const ov = document.createElement('div'); ov.id = 'tour-ov'; ov.className = 'hidden'; document.body.appendChild(ov);
+          ov.addEventListener('click', e => {
+            const b = e.target.closest('[data-tt]'); if (!b) return; const a = b.dataset.tt;
+            if (a === 'close') { openBr = false; render(); }
+            else if (a === 'exit') leave();
+            else if (a === 'again' && mp.isHost) window.tourBegin();
+          });
+          const pill = document.createElement('button'); pill.id = 'tour-pill'; pill.type = 'button'; pill.className = 'hidden';
+          pill.onclick = () => { openBr = true; render(); }; document.body.appendChild(pill);
+        }
+        function leave() {
+          clr(); stopCin(); S = null; E = []; mp.tourLive = false; render();
+          const ov = g('champion-overlay'); if (ov) ov.classList.add('hidden');
+          try { cleanupMultiplayer(); } catch (e) {}
+          setScreenState('MAIN_MENU');
+        }
+        function bracketHtml() {
+          const me = meIdx(), live = S.ph !== 'done';
+          let h = '<div class="tb">';
+          S.rounds.forEach((rd, r) => {
+            h += `<div class="tc"><div class="tt">${rname(r)}</div>`;
+            rd.forEach((m, k) => {
+              const on = live && S.r === r && S.m === k;
+              h += `<div class="tm${on ? ' on' : ''}">` + [0, 1].map(sd => { const i = m[sd]; const cls = (m[2] >= 0 && i >= 0 ? (m[2] === i ? ' w' : ' l') : '') + (i === me ? ' me' : ''); return `<div class="tp${cls}">${i >= 0 && S.hum[i] ? '👤 ' : ''}${nm(i)}</div>`; }).join('') + '</div>';
+            });
+            h += '</div>';
+          });
+          return h + '</div>';
+        }
+        function render() {
+          css(); const ov = g('tour-ov'), pill = g('tour-pill');
+          if (!S) { ov.classList.add('hidden'); pill.classList.add('hidden'); stopCin(); { const lv2 = g('tour-live'); if (lv2) lv2.style.display = 'none'; } return; }
+          cinSync();
+          const me = meIdx(), nx = S.nx || [-1, -1], inDuel = S.ph === 'duel' && !S.lost;
+          if (inDuel) { const hh = n => '♥'.repeat(Math.max(0, n)) + '♡'.repeat(Math.max(0, 3 - n)), lv = S.lv || [3, 3]; pill.textContent = '🏆 ' + rname(S.r) + ' · ' + nm(nx[0]) + ' ' + hh(lv[0]) + '  vs  ' + hh(lv[1]) + ' ' + nm(nx[1]); pill.classList.toggle('hidden', openBr); } else pill.classList.add('hidden');
+          { let lv2 = g('tour-live'); if (!lv2) { lv2 = document.createElement('div'); lv2.id = 'tour-live'; lv2.innerHTML = '<u></u> EN VIVO <span>HUMATV</span>'; document.body.appendChild(lv2); } lv2.style.display = inDuel ? 'flex' : 'none'; }
+          if (inDuel && !openBr) { ov.classList.add('hidden'); return; }
+          const lostNote = S.lost ? '<div class="tn" style="color:#b91c1c">⚠️ ' + T('Sin señal del anfitrión… esperando', 'No signal from host… waiting') + '</div><button class="tbtn dk" data-tt="exit">' + T('Salir', 'Leave') + '</button>' : '';
+          let head = '🏆 ' + T('TORNEO', 'TOURNAMENT') + ' · ' + S.size, sub = '', mid = '', note = '', btns = '';
+          if (S.ph === 'intro') {
+            sub = rname(S.r) + ' · ' + T('SIGUIENTE DUELO', 'NEXT MATCH');
+            mid = `<div class="tv">${nm(nx[0])}<i>VS</i>${nm(nx[1])}</div>`;
+            note = (me === nx[0] || me === nx[1]) ? T('¡Te toca! Prepárate…', "You're up! Get ready…") : T('Míralo como espectador', 'Watch it as a spectator');
+          } else if (S.ph === 'res') {
+            const m = S.rounds[S.r][S.m], w = m ? m[2] : -1;
+            sub = rname(S.r); mid = `<div class="tv">${nm(w)}</div>`; note = T('¡pasa a la siguiente ronda!', 'moves on!');
+            if (me >= 0 && m && (m[0] === me || m[1] === me) && w !== me) note = T('Quedaste eliminado. Sigue el torneo como espectador.', "You're out. Keep watching as a spectator.");
+          } else if (S.ph === 'done') {
+            sub = T('FIN DEL TORNEO', 'TOURNAMENT OVER'); mid = `<div class="tv">🏆 ${nm(S.champ)}</div>`; note = S.champ === me ? T('¡CAMPEÓN! ¡Lo lograste!', 'CHAMPION! You did it!') : T('es el campeón', 'is the champion');
+            btns = (mp.isHost ? `<button class="tbtn" data-tt="again">🔁 ${T('Otro torneo', 'Again')}</button>` : '') + `<button class="tbtn dk" data-tt="exit">${T('Salir', 'Leave')}</button>`;
+          } else if (inDuel) { sub = rname(S.r) + ' · ' + nm(nx[0]) + ' vs ' + nm(nx[1]); btns = `<button class="tbtn" data-tt="close">${T('Volver al duelo', 'Back to match')}</button>`; }
+          ov.innerHTML = `<div class="tcard"><div class="th">${head}</div><div class="ts">${sub}</div>${mid}<div class="tn">${note}</div>${bracketHtml()}<div>${btns}</div>${lostNote}</div>`;
+          ov.classList.remove('hidden');
+        }
+
+        // ---------- ANFITRIÓN ----------
+        function bc() { S.seq = (S.seq || 0) + 1; try { broadcastFromHost({ type: 'TOUR', s: S }); } catch (e) {} render(); }
+        window.tourBegin = function () {
+          if (!mp.isHost || !mp.active) return;
+          clr(); const size = [4, 8, 16].includes(mp.tourSize) ? mp.tourSize : 8;
+          const roster = getCurrentLobbyRoster().slice(0, size);
+          const excluded = new Set(roster.map(r => normalizeName(r.name)));
+          const pool = shuffleArray([...CUSTOM_CLASSMATES, ...CELEB_EASTER_EGGS].filter(b => !excluded.has(normalizeName(b.name)) && rareOk(b)));
+          E = roster.map(r => Object.assign({ bot: false }, r));
+          for (let i = 0; E.length < size && i < pool.length; i++) { const b = pool[i]; E.push({ bot: true, peerId: null, name: b.name, shirt: b.shirt, pants: b.pants, skin: b.skin, hairStyle: b.hairStyle, bodyType: b.bodyType, heightType: b.heightType, isHost: false }); }
+          E = shuffleArray(E);
+          const rounds = []; for (let n = E.length; n >= 2; n = n / 2) rounds.push(Array.from({ length: n / 2 }, () => [-1, -1, -1]));
+          for (let k = 0; k < E.length / 2; k++) { rounds[0][k][0] = 2 * k; rounds[0][k][1] = 2 * k + 1; }
+          S = { id: Date.now(), seq: 0, size: E.length, names: E.map(e => e.name), pid: E.map(e => e.peerId || null), hum: E.map(e => !e.bot), look: E.map(e => [e.shirt || '#1d4ed8', e.pants || '#1e293b', e.skin || '#f5c29b']), rounds, r: 0, m: 0, ph: 'intro', champ: -1, nx: null, cin: null, opened: 0, rAnn: -1 };
+          ['mp-modal', 'options-modal', 'champion-overlay'].forEach(id => { const el = g(id); if (el) el.classList.add('hidden'); });
+          mp.inMatch = true; try { if (window.roomOnLobbyChange) window.roomOnLobbyChange(); } catch (e) {}
+          try { window.track && window.track('tournament_start', { size: S.size, humans: S.hum.filter(Boolean).length }); } catch (e) {}
+          openBr = false; rewardedId = 0; cinPlayed = 0; stopCin(); later(() => step(), 400);
+          bc();
+        };
+        function resolveAuto(a, b) {
+          const hA = S.hum[a], hB = S.hum[b], pA = hA && present(a), pB = hB && present(b);
+          if (hA && !pA && hB && !pB) return Math.random() < 0.5 ? a : b;
+          if (hA && !pA) return b; if (hB && !pB) return a;
+          if (!pA && !pB) return Math.random() < 0.5 ? a : b;
+          return -1;
+        }
+        function step() {
+          if (!S || !mp.isHost) return;
+          for (let guard = 0; guard < 64; guard++) {
+            const rd = S.rounds[S.r];
+            if (S.m >= rd.length) {
+              if (S.r >= S.rounds.length - 1) { finish(); return; }
+              const nxr = S.rounds[S.r + 1]; rd.forEach((m, i) => { nxr[i >> 1][i % 2] = m[2]; }); S.r++; S.m = 0; continue;
+            }
+            const m = rd[S.m];
+            if (m[2] >= 0) { S.m++; continue; }
+            const w = resolveAuto(m[0], m[1]);
+            if (w >= 0) { m[2] = w; S.nx = [m[0], m[1]]; S.ph = 'res'; bc(); later(() => { S.m++; step(); }, 1300); return; }
+            S.nx = [m[0], m[1]]; S.ph = 'intro';
+            const kind = !S.opened ? 'open' : (S.rAnn !== S.r ? 'round' : 'match');
+            S.opened = 1; S.rAnn = S.r;
+            setCin(kind, introLines(kind), true);
+            bc();
+            introT = setTimeout(() => startDuel(m[0], m[1]), S.cin.ms); timers.push(introT);
+            return;
+          }
+        }
+        function startDuel(a, b) {
+          if (!S || !mp.isHost || S.ph !== 'intro') return;
+          const slots = [a, b].map((i, k) => { const e = E[i]; return { peerId: e.peerId || null, name: e.name, shirt: e.shirt, pants: e.pants, skin: e.skin, hairStyle: e.hairStyle, bodyType: e.bodyType, heightType: e.heightType, isHost: !!e.isHost, square: k + 1, queuePos: -1 }; });
+          mp.clients.forEach(ci => { if (ci) ci.spec = false; });
+          S.ph = 'duel'; S.cin = null; S.lv = [3, 3]; S.str = [0, 0]; clearTimeout(introT); mp.tourLive = true; openBr = false; lastCom = performance.now() - 8000;
+          broadcastFromHost({ type: 'START_MATCH', ver: (typeof APP_VER !== 'undefined' ? APP_VER : ''), slots, mode: mp.selectedMode, lives: 3, variant: 'std', kmin: 3 });
+          ['mp-modal', 'options-modal', 'champion-overlay'].forEach(id => { const el = g(id); if (el) el.classList.add('hidden'); });
+          mp.inMatch = true;
+          applyOnlineRosterToScene(slots, mp.selectedMode, 3);
+          setScreenState('PLAYING'); orientCameraToCenter();
+          if (window.variantBeginMP) window.variantBeginMP('std', slots.filter(x => x.peerId).length, 3);
+          game.serverSquare = 1; prepareServe(true);
+          if (!mp.spec) requestGamePointerLock();
+          bc();
+        }
+        function finishDuel(w) {
+          if (!S || S.ph !== 'duel') return;
+          mp.tourLive = false; const m = S.rounds[S.r][S.m]; m[2] = w; S.ph = 'res';
+          setCin('res', resLines(w), false); bc();
+          try { sfx.playSecretFanfare(); } catch (e) {}
+          later(() => { S.m++; step(); }, Math.max(4800, S.cin.ms));
+        }
+        window.tourDuelEnd = function (champ) {
+          if (!(S && mp.active && mp.isHost && S.ph === 'duel')) return false;
+          const a = S.nx[0], b = S.nx[1]; let w = S.names[a] === champ.name ? a : S.names[b] === champ.name ? b : (Math.random() < 0.5 ? a : b);
+          finishDuel(w); return true;
+        };
+        function finish() {
+          const last = S.rounds[S.rounds.length - 1][0]; S.champ = last[2]; S.ph = 'done'; mp.tourLive = false; setCin('champ', champLines(), false); S.cin.loc = 1; bc(); giveRewards();
+        }
+        setInterval(() => {
+          if (S && !(mp.active)) { clr(); S = null; mp.tourLive = false; render(); return; }
+          if (!S || !mp.isHost) return;
+          if (S.ph === 'duel') {   // abandono: gana el rival
+            const [a, b] = S.nx; const gone = i => S.hum[i] && S.pid[i] !== mp.localPeerId && !mp.clients.has(S.pid[i]);
+            if (gone(a) || gone(b)) finishDuel(gone(a) && gone(b) ? a : (gone(a) ? b : a));
+          }
+        }, 1000);
+        setInterval(() => { if (S && mp.active && mp.isHost) { try { broadcastFromHost({ type: 'TOUR', s: S }); } catch (e) {} } }, 3000);
+
+
+        // ---------- CINEMÁTICAS (guion desde el estado real; voces y subtítulos de HumaTV) ----------
+        const jn = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : (a[0] || '');
+        const rPhrase = r => { const n = S.size / Math.pow(2, r); return n === 16 ? 'los octavos de final' : n === 8 ? 'los cuartos de final' : n === 4 ? 'las semifinales' : 'la gran final'; };
+        const estMs = L => L.reduce((a, l) => a + Math.max(2600, 1300 + l[1].length * 70), 0) + 1200;
+        function crossLine() {
+          const list = S.rounds[S.r].filter(m => m[0] >= 0 && m[1] >= 0), hum = m => S.hum[m[0]] || S.hum[m[1]];
+          let sel = list.slice(), more = 0;
+          if (sel.length > 4) { const hs = list.filter(hum), rest = list.filter(m => !hum(m)); sel = hs.slice(0, 4); while (sel.length < 3 && rest.length) sel.push(rest.shift()); more = list.length - sel.length; }
+          return 'Los cruces: ' + sel.map(m => nm(m[0]) + ' contra ' + nm(m[1])).join('; ') + (more > 0 ? '; y ' + more + (more === 1 ? ' duelo más.' : ' duelos más.') : '.');
+        }
+        function introLines(kind) {
+          const L = [], nb = S.hum.filter(x => !x).length, hs = S.names.filter((n, i) => S.hum[i]).map(esc2);
+          if (kind === 'open') {
+            L.push(['A', '¡Muy buenas, amigos de HumaTV! ¡Les habla Ariana, y arranca el Torneo del Patio con ' + S.size + ' participantes!', 'logo']);
+            L.push(['M', 'Soy Manuel. ' + S.rounds.length + (S.rounds.length === 1 ? ' ronda' : ' rondas') + ', eliminación directa y un solo campeón. ' + (hs.length ? (hs.length <= 4 ? 'Entre los valientes de carne y hueso: ' + jn(hs) + '.' : hs.length + ' jugadores de carne y hueso se juegan la gloria.') : ''), 'cards']);
+            if (nb) L.push(['A', nb === 1 ? '¡Y un bot del patio que viene a ponerle sal y pimienta!' : '¡Y ' + nb + ' bots del patio que vienen a ponerle sal y pimienta!']);
+          }
+          if (kind !== 'match') {
+            L.push(['A', '¡Comienzan ' + rPhrase(S.r) + '!', kind === 'round' ? 'logo' : undefined]);
+            L.push(['M', crossLine()]);
+            if (kind === 'round') L.push(['M', UMA_GEN[Math.floor(Math.random() * UMA_GEN.length)]]);
+          }
+          const a = S.nx[0], b = S.nx[1], ha = S.hum[a], hb = S.hum[b], fin = S.r === S.rounds.length - 1;
+          L.push(['A', '¡El siguiente duelo: ' + nm(a) + ' contra ' + nm(b) + '!', 'vs']);
+          L.push(['M', (fin ? 'Por el trofeo. ' : '') + (ha && hb ? 'Dos jugadores de carne y hueso frente a frente. Aquí no hay algoritmo que valga.' : ha || hb ? nm(ha ? a : b) + ' contra ' + nm(ha ? b : a) + ', uno de los bots del patio. Ojo, que subestimar a un bot sale caro.' : 'Dos bots, y ninguno piensa rendirse.')]);
+          L.push(['A', '¡A tres vidas! ¡Que ruede la pelota!']);
+          return L;
+        }
+        function resLines(w) {
+          const m = S.rounds[S.r][S.m], l = m[0] === w ? m[1] : m[0], last = S.r === S.rounds.length - 1;
+          return [['A', '¡Se acabó! ¡Gana ' + nm(w) + '!', 'win'], ['M', last ? nm(w) + ' se queda con la final.' : nm(w) + ' avanza a ' + rPhrase(S.r + 1) + '. ' + nm(l) + ' se despide del torneo.']];
+        }
+        function champLines() {
+          const c = S.champ;
+          return [['A', '¡¡CAMPEÓN!! ¡' + nm(c) + ' se queda con el Torneo del Patio!', 'champ'], ['M', S.hum[c] ? 'Una victoria para los archivos. Que lo anote la historia.' : 'Los bots también sueñan con trofeos. Hasta la próxima edición.'], ['A', '¡Gracias por acompañarnos en HumaTV! ¡Nos vemos en el próximo torneo!']];
+        }
+        function setCin(kind, L, skippable) {
+          const el = skippable ? [S.nx[0], S.nx[1]].filter(i => S.hum[i] && present(i)).map(i => S.pid[i]) : [];
+          S.cin = { id: (S.id % 100000) * 100 + (++cinN), kind, lines: L, ms: estMs(L), sk: skippable && el.length ? 1 : 0, el, v: [], tb: kind === 'open' ? 'TORNEO DEL PATIO' : rname(S.r), ts: kind === 'open' ? S.size + ' JUGADORES' : T('COMIENZA LA RONDA', 'ROUND STARTS') };
+        }
+        window.tourSkipVote = function (pid, id) {
+          if (!S || !S.cin || !S.cin.sk || S.ph !== 'intro' || (id && id !== S.cin.id)) return;
+          const c = S.cin; if (!c.el.includes(pid) || c.v.includes(pid)) return;
+          c.v.push(pid);
+          if (c.v.length >= c.el.length) { clearTimeout(introT); const [a, b] = S.nx; startDuel(a, b); } else bc();
+        };
+
+        // música épica sintetizada (no usa archivos): redoble de timbales, metales, cuerdas
+        function tourMusic(kind) {
+          const C = sfx.ctx; if (!C || sfx.muted || sfx.musicMuted || C.state !== 'running') return null;
+          try {
+            sfx._set('mus');
+            const t0 = C.currentTime + 0.05, mg = C.createGain(), N = m => 440 * Math.pow(2, (m - 69) / 12);
+            const dur = kind === 'open' ? 26 : kind === 'champ' ? 15 : 9.5;
+            mg.gain.setValueAtTime(0.0001, t0); mg.gain.linearRampToValueAtTime(0.55, t0 + 0.7); mg.gain.setValueAtTime(0.55, t0 + dur - 1.6); mg.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+            mg.connect(C.destination);
+            const tone = (f, type, v, t, d, lp) => { const o = C.createOscillator(), g = C.createGain(), fl = C.createBiquadFilter(); o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = lp || 2400; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(fl); fl.connect(g); g.connect(mg); o.start(t); o.stop(t + d + 0.05); };
+            const timp = (t, v) => { const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.25); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7); o.connect(g); g.connect(mg); o.start(t); o.stop(t + 0.75); };
+            const crash = (t, v) => { const len = Math.floor(C.sampleRate * 1.6), buf = C.createBuffer(1, len, C.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2); const src = C.createBufferSource(), fl = C.createBiquadFilter(), g = C.createGain(); fl.type = 'highpass'; fl.frequency.value = 5500; g.gain.value = v; src.buffer = buf; src.connect(fl); fl.connect(g); g.connect(mg); src.start(t); };
+            const bpm = kind === 'champ' ? 108 : 92, beat = 60 / bpm;
+            const prog = kind === 'champ' ? [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]] : [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]];
+            const bars = Math.floor(dur / (beat * 4));
+            for (let b = 0; b < bars; b++) {
+              const ch = prog[b % 4], tb = t0 + b * beat * 4;
+              ch.forEach(n => { tone(N(n - 12), 'sawtooth', 0.05, tb, beat * 3.9, 1400); tone(N(n), 'sawtooth', 0.032, tb, beat * 3.9, 1900); });
+              tone(N(ch[0] - 24), 'triangle', 0.13, tb, beat * 3.9, 500);
+              timp(tb, 0.5); timp(tb + beat * 2, 0.34); if (b % 2) { timp(tb + beat * 3, 0.28); timp(tb + beat * 3.5, 0.3); }
+              if (b >= 1 || kind !== 'open') for (let k = 0; k < 8; k++) tone(N(ch[k % 3] + 12 + (k > 5 ? 12 : 0)), 'triangle', 0.035, tb + k * beat * 0.5, beat * 0.7, 3200);
+              if (b % 4 === 0) crash(tb, 0.3);
+            }
+            return mg;
+          } catch (e) { return null; }
+        }
+        const snd = n => { const p = sfx._fromNet; sfx._fromNet = true; try { sfx[n](); } catch (e) {} sfx._fromNet = p; };
+        function stopCin() {
+          try { speechSynthesis.cancel(); } catch (e) {}
+          UMA.q = []; UMA.cur = null; UMA.capEl = null; UMA.onCue = null;
+          if (cinMg) { try { const C = sfx.ctx, n = C.currentTime; cinMg.gain.cancelScheduledValues(n); cinMg.gain.setValueAtTime(Math.max(0.0001, cinMg.gain.value), n); cinMg.gain.linearRampToValueAtTime(0.0001, n + 0.35); } catch (e) {} cinMg = null; }
+          if (cinKey) { document.removeEventListener('keydown', cinKey, true); cinKey = null; }
+          if (cinOv) { const o = cinOv; cinOv = null; o.classList.add('out'); setTimeout(() => { try { o.remove(); } catch (e) {} }, 400); }
+        }
+        function cinVote() {
+          if (!S || !S.cin) return; const c = S.cin;
+          if (c.sk) {
+            if (!c.el.includes(mp.localPeerId)) return;
+            if (mp.isHost) window.tourSkipVote(mp.localPeerId, c.id);
+            else { myVoteId = c.id; sendToHost({ type: 'TOURSKIP', id: c.id }); if (!c.v.includes(mp.localPeerId)) c.v.push(mp.localPeerId); cinSkipLabel(); }
+          } else if (c.loc) stopCin();
+        }
+        function cinSkipLabel() {
+          if (!cinOv || !S || !S.cin) return; const c = S.cin, b = cinOv.querySelector('.tc-skip'); if (!b) return;
+          const can = c.sk && c.el.includes(mp.localPeerId);
+          b.style.display = (can || c.loc) ? '' : 'none';
+          b.textContent = can ? (c.v.includes(mp.localPeerId) ? T('ESPERANDO AL OTRO… ', 'WAITING… ') : T('SALTAR ▸▸ ', 'SKIP ▸▸ ')) + c.v.length + '/' + c.el.length : T('SALTAR ▸▸', 'SKIP ▸▸');
+        }
+        function cinSync() {
+          if (!S) { stopCin(); return; }
+          if (S.ph === 'duel' || !S.cin) { if (cinOv || cinPlayed !== 0 && S.ph === 'duel') stopCin(); return; }
+          if (S.cin.id !== cinPlayed) playCin(S.cin); else cinSkipLabel();
+        }
+        function playCin(cin) {
+          cinPlayed = cin.id; stopCin(); css();
+          try { sfx.init(); } catch (e) {}
+          umaDom();
+          const fig = i => { const l = (S.look && S.look[i]) || ['#1d4ed8', '#1e293b', '#f5c29b']; return '<div class="ui-card"><div class="ui-fig" style="--sk:' + l[2] + ';--sh:' + l[0] + ';--pn:' + l[1] + ';--hr:#27272a"><i class="h"></i><i class="hr"></i><i class="a l"></i><i class="a r"></i><i class="b"></i><i class="lg"></i></div><div class="ui-nm">' + (S.hum[i] ? '👤 ' : '') + nm(i) + '</div></div>'; };
+          const ov = document.createElement('div'); ov.id = 'tour-cin'; ov.className = 'ph-logo';
+          ov.innerHTML = '<div class="tc-top"><div class="tc-logo">HUMA<i>TV</i></div><div class="tc-cup">' + T('TORNEO DEL PATIO', 'COURTYARD TOURNAMENT') + '</div><div class="tc-rd">' + rname(S.r) + '</div></div>'
+            + '<div class="tc-title"><b></b><span></span></div><div class="tc-stage"></div><div class="ui-cap"><b></b><span></span></div><button class="tc-skip" type="button"></button>';
+          document.body.appendChild(ov); cinOv = ov; UMA.capEl = ov.querySelector('.ui-cap');
+          const tb = ov.querySelector('.tc-title b'), ts = ov.querySelector('.tc-title span'), st = ov.querySelector('.tc-stage');
+          tb.textContent = cin.tb || ''; ts.textContent = cin.ts || '';
+          ov.querySelector('.tc-skip').addEventListener('click', e => { e.stopPropagation(); cinVote(); });
+          cinKey = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); cinVote(); } };
+          document.addEventListener('keydown', cinKey, true);
+          const [a, b] = S.nx || [-1, -1];
+          UMA.onCue = c => {
+            if (!cinOv) return;
+            if (c === 'logo') { ov.className = 'ph-logo'; tb.style.animation = 'none'; void tb.offsetWidth; tb.style.animation = ''; snd('playStudioFanfare'); }
+            else if (c === 'cards') { ov.className = 'ph-cards'; st.innerHTML = '<div class="tc-chips">' + S.names.map((n, i) => '<span class="' + (S.hum[i] ? 'hm' : '') + '">' + (S.hum[i] ? '👤 ' : '') + esc2(n) + '</span>').join('') + '</div>'; }
+            else if (c === 'vs') { ov.className = 'ph-vs'; st.innerHTML = fig(a) + '<div class="ui-vs">VS</div>' + fig(b); snd('playCrowdCheer'); }
+            else if (c === 'win') { const m = S.rounds[S.r][S.m]; const w = m ? m[2] : -1; ov.className = 'ph-vs'; st.innerHTML = w >= 0 ? fig(w) : ''; snd('playCrowdCheer'); }
+            else if (c === 'champ') { ov.className = 'ph-vs ph-champ'; st.innerHTML = '<div class="tc-trophy">🏆</div>' + (S.champ >= 0 ? fig(S.champ) : '') + Array.from({ length: 28 }, (_, k) => '<i class="cf" style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + ['#eab308', '#ea580c', '#1d4ed8', '#16a34a', '#f8fafc', '#db2777'][k % 6] + ';animation-delay:' + (Math.random() * 2.4).toFixed(2) + 's;animation-duration:' + (2.2 + Math.random() * 1.8).toFixed(2) + 's"></i>').join(''); snd('playCrowdCheer'); snd('playSecretFanfare'); }
+          };
+          const items = cin.lines.map(l => ({ who: l[0], text: l[1], cue: l[2], pri: 9 }));
+          items[items.length - 1].fin = () => setTimeout(() => { if (cinOv === ov) stopCin(); }, cin.kind === 'champ' ? 1400 : 900);
+          cinMg = cin.kind === 'res' ? null : tourMusic(cin.kind === 'open' ? 'open' : cin.kind === 'champ' ? 'champ' : 'short');
+          UMA.q = items; UMA.last = performance.now() - 200; umaPump();
+          cinSkipLabel();
+        }
+        setInterval(() => { if (!mp.isHost && cinOv && S && S.cin && S.cin.sk && myVoteId === S.cin.id && !S.cin.v.includes(mp.localPeerId)) sendToHost({ type: 'TOURSKIP', id: S.cin.id }); }, 900);
+
+
+        // ---------- COMENTARIO EN VIVO durante el duelo (según lo que pasa de verdad) ----------
+        const pickR = a => a[Math.floor(Math.random() * a.length)];
+        function sayCom(lines, pri, cam) {
+          const id = Date.now() * 10 + (++comN % 10); lastCom = performance.now();
+          const msg = { type: 'TOURCOM', id, lines, pri, cam: cam ? 1 : 0 };
+          try { broadcastFromHost(msg); setTimeout(() => { if (S && mp.isHost) broadcastFromHost(msg); }, 350); } catch (e) {}
+          window.tourCom(msg);
+        }
+        window.tourCom = function (msg) {
+          if (!msg || !msg.lines || comSeen === msg.id) return; comSeen = msg.id;
+          if (cinOv) return;
+          try { umaSay(msg.lines, msg.pri || 3, {}); } catch (e) {}
+          if (msg.cam && mp.spec && typeof SPEC !== 'undefined') { if (specPrev == null) specPrev = SPEC.cam; SPEC.cam = 2; setTimeout(() => { if (specPrev != null) { SPEC.cam = specPrev; specPrev = null; } }, 3800); }
+        };
+        window.tourPoint = function (loser, killerId) {
+          if (!(S && mp.isHost && mp.active && S.ph === 'duel' && S.nx)) return;
+          const a = S.nx[0], b = S.nx[1], li = S.names[a] === loser.name ? 0 : S.names[b] === loser.name ? 1 : -1; if (li < 0) return;
+          const lv = S.lv || (S.lv = [3, 3]), st = S.str || (S.str = [0, 0]), wi = 1 - li;
+          const before = lv[0] - lv[1]; lv[li] = Math.max(0, lv[li] - 1); st[wi]++; st[li] = 0;
+          bc();
+          if (lv[li] === 0) return;   // el final lo narra la cinemática de resultado
+          const wn = nm(wi === 0 ? a : b), ln = nm(li === 0 ? a : b), lost = 6 - lv[0] - lv[1], after = lv[0] - lv[1];
+          const now = performance.now(); let L = null, pri = 3, cam = false;
+          if (lv[li] === 1) { L = pickR([[['A', '¡ÚLTIMA VIDA de ' + ln + '! ¡Todo el patio contiene el aliento!'], ['M', 'Cuando ya no queda margen, se ve el carácter de verdad.']], [['A', '¡Se queda con una sola vida ' + ln + '! ¡' + wn + ' lo tiene contra las cuerdas!']]]); pri = 4; cam = true; }
+          else if (lost === 1) L = pickR([[['A', '¡Primer golpe! ¡' + wn + ' le quita una vida a ' + ln + '!']], [['A', '¡Punto para ' + wn + '! ¡Se abre el marcador!'], ['M', 'Un comienzo que puede marcar el duelo.']]]);
+          else if (lv[0] === lv[1] && before !== 0) L = pickR([[['A', '¡Empatados a ' + lv[0] + ' vidas! ¡Todo se decide de nuevo!']], [['A', '¡Remontada de ' + wn + '! ¡Vuelve el equilibrio!'], ['M', 'Los duelos se ganan en el último golpe, no en el primero.']]]);
+          else if (st[wi] >= 2) L = pickR([[['A', '¡' + wn + ' encadena ' + st[wi] + ' seguidos!']], [['A', '¡Otro más para ' + wn + '! ¡Está imparable!'], ['M', 'Dos golpes seguidos ya son una tendencia, no una casualidad.']]]);
+          else if (now - lastCom > 6500) L = pickR([[['A', '¡Punto para ' + wn + '!']], [['A', '¡Cae ' + ln + '! ¡Todavía hay duelo!']], [['A', '¡Golpe de ' + wn + '!'], ['M', 'Colocación limpia. Eso no es suerte, es oficio.']]]);
+          if (L && (pri >= 4 || now - lastCom > 4500)) sayCom(L, pri, cam);
+        };
+        setInterval(() => {
+          if (!(S && mp.isHost && mp.active && S.ph === 'duel' && S.nx) || cinOv) return;
+          if (performance.now() - lastCom < 16000) return;
+          const a = S.nx[0], b = S.nx[1], lv = S.lv || [3, 3]; let L;
+          const r = Math.random();
+          if (r < 0.4 && lv[0] !== lv[1]) { const ld = lv[0] > lv[1] ? a : b, tr = ld === a ? b : a; L = [['A', 'Marcador: ' + nm(ld) + ' va arriba, con ' + Math.max(lv[0], lv[1]) + ' vidas contra ' + Math.min(lv[0], lv[1]) + ' de ' + nm(tr) + '.'], ['M', 'Mientras quede una vida, nadie está eliminado.']]; }
+          else if (r < 0.7) L = [['M', pickR(UMA_GEN)]];
+          else L = [['A', pickR(['¡Qué duelo, amigos! ¡' + nm(a) + ' y ' + nm(b) + ' no se dan tregua!', '¡El patio entero está de pie!', '¡Esto está que arde! ¡Qué partido, qué partido!'])]];
+          sayCom(L, 1, false);
+        }, 1000);
+
+        // ---------- TODOS ----------
+        function giveRewards() {
+          if (!S || rewardedId === S.id) return; rewardedId = S.id;
+          const me = meIdx(); if (me < 0) return;
+          let last = 0; S.rounds.forEach((rd, r) => rd.forEach(m => { if (m[0] === me || m[1] === me) last = r; }));
+          const R = S.rounds.length, place = S.champ === me ? 1 : last === R - 1 ? 2 : last === R - 2 ? 3 : 4;
+          const mult = S.hum.filter(Boolean).length >= 2 ? 1 : 0.4, base = [0, 150, 60, 30, 15][place], c = Math.round(base * mult), x = Math.round(base * mult);
+          try { if (window.ecoAdd && c) window.ecoAdd(c); if (x) progAddXP(x); progPill('🏆 ' + T('Torneo: puesto ', 'Tournament: place ') + place + ' · +' + c + ' 🪙 +' + x + ' XP'); } catch (e) {}
+          try { window.track && window.track('tournament_end', { size: S.size, place }); } catch (e) {}
+        }
+        window.tourRecv = function (msg) {
+          const s = msg && msg.s; if (!s || mp.isHost) return;
+          if (S && S.id === s.id && (s.seq || 0) <= (S.seq || 0)) return;
+          lastRx = performance.now(); const first = !S || S.id !== s.id; const wasLost = S && S.lost; S = s; mp.tourLive = s.ph === 'duel';
+          if (first) { openBr = false; rewardedId = 0; ['mp-modal', 'options-modal', 'champion-overlay'].forEach(id => { const el = g(id); if (el) el.classList.add('hidden'); }); }
+          if (s.ph === 'done') giveRewards();
+          render();
+        };
+        setInterval(() => {
+          if (!S || mp.isHost || S.ph === 'done') return;
+          const lost = performance.now() - lastRx > 12000;
+          if (lost !== !!S.lost) { S.lost = lost; render(); }
+        }, 2000);
+        window.tourActive = () => !!S;
+      })();
+
       // VESTIDOR: pestañas en la tarjeta de "Tu jugador" (pantalla principal) + modo pantalla completa
       // =====================================================================
       (function vestidor() {

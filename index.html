@@ -771,11 +771,6 @@
           </div>
 
           <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
-            <div><div class="text-sm font-bold text-[#18181b]">Voces de los narradores</div><div class="font-mono-tech text-[10px] text-zinc-500">Elige la voz de Ariana y la de Manuel</div></div>
-            <button id="opt-voices-btn" type="button" class="bg-[#db2777] hover:bg-pink-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">🎙 ELEGIR</button>
-          </div>
-
-          <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
             <div><div class="text-sm font-bold text-[#18181b]">Reportar o sugerir</div><div class="font-mono-tech text-[10px] text-zinc-500">Problemas e ideas para el juego</div></div>
             <button id="opt-feedback-btn" type="button" class="bg-[#7c3aed] hover:bg-violet-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">ENVIAR</button>
           </div>
@@ -11560,7 +11555,7 @@ class StoryUI {
         const k = Math.max(0, parseInt((function () { try { return localStorage.getItem('cuadros3d_uma_pair') || '0'; } catch (e) { return '0'; } })(), 10) || 0);
         let A = (lf.length ? lf : sorted)[k % (lf.length || sorted.length)];
         let M = (lm.length ? lm : sorted.filter(v => v !== A))[k % ((lm.length ? lm : sorted.filter(v => v !== A)).length || 1)] || A;
-        try { const nA = localStorage.getItem('cuadros3d_uma_vA'), nM = localStorage.getItem('cuadros3d_uma_vM'); const fa = nA && es.find(v => v.name === nA), fm = nM && es.find(v => v.name === nM); if (fa) A = fa; if (fm) M = fm; } catch (e) {}
+        { const fa = es.find(v => /google espa[ñn]ol de estados unidos/i.test(v.name)), fm = es.find(v => /^google espa[ñn]ol$/i.test(v.name.trim())); if (fa) A = fa; if (fm) M = fm; }
         UMA.voices = { n: es.length, A, M, same: A === M, pairs: Math.max(lf.length || 1, lm.length || 1) };
         return UMA.voices;
       }
@@ -11582,47 +11577,6 @@ class StoryUI {
         x = x.replace(/\b[A-ZÁÉÍÓÚÑ]{3,}\b/g, w => w.charAt(0) + w.slice(1).toLowerCase());
         return x.replace(/\s+/g, ' ').trim();
       }
-
-      // ---------- Selector de voces de los narradores (cada dispositivo tiene las suyas) ----------
-      window.umaVoicePicker = function () {
-        let ov = document.getElementById('uma-vp'); if (ov) { ov.remove(); }
-        let all = []; try { all = speechSynthesis.getVoices() || []; } catch (e) {}
-        const es = all.filter(v => /^es/i.test(v.lang) || /spanish|español/i.test(v.name));
-        const sc = v => { const n = v.name; let x = 0; if (/natural|neural|online|premium|enhanced|mejorad|siri/i.test(n)) x += 8; if (/google/i.test(n)) x += 4; if (/espeak|compact|festival|mbrola|novelty/i.test(n)) x -= 9; if (v.localService === false) x += 1; return x; };
-        es.sort((a, b) => sc(b) - sc(a));
-        const cur = umaVoices(), get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
-        const sel = { A: (cur.A && cur.A.name) || '', M: (cur.M && cur.M.name) || '' };
-        ov = document.createElement('div'); ov.id = 'uma-vp';
-        ov.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(9,9,11,.92);display:flex;align-items:center;justify-content:center;padding:10px;font-family:"Barlow Condensed",sans-serif';
-        const sample = { A: '¡Muy buenas, amigos de HumaTV! ¡Les habla Ariana, y arranca el Torneo del Patio!', M: 'Soy Manuel. Dos rondas, eliminación directa y un solo campeón. Que gane el mejor.' };
-        const row = (who, v) => '<div data-who="' + who + '" data-name="' + String(v.name).replace(/"/g, '&quot;') + '" style="display:flex;gap:6px;align-items:center;border:2px solid #18181b;background:' + (sel[who] === v.name ? '#fde047' : '#fff') + ';padding:4px 6px;margin-bottom:4px"><button data-play="1" style="border:2px solid #18181b;background:#16a34a;color:#fff;font-weight:800;padding:0 8px;cursor:pointer">▶</button><div style="flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.1;cursor:pointer" data-pick="1">' + String(v.name).replace(/[<>&]/g, '') + '<div style="font-size:11px;font-weight:600;color:#52525b">' + v.lang + (v.localService === false ? ' · ' + T('en línea', 'online') : '') + '</div></div></div>';
-        const col = (who, title) => '<div style="flex:1;min-width:230px"><div style="font-family:Anton,sans-serif;font-size:20px;margin-bottom:4px;color:' + (who === 'A' ? '#db2777' : '#1d4ed8') + '">' + title + '</div><div data-col="' + who + '" style="max-height:48vh;overflow:auto">' + es.map(v => row(who, v)).join('') + '</div></div>';
-        ov.innerHTML = '<div style="background:#f5f2eb;border:3px solid #18181b;box-shadow:6px 6px 0 #18181b;padding:12px 14px;max-width:96vw;max-height:96vh;overflow:auto"><div style="font-family:Anton,sans-serif;font-size:24px">🎙 ' + T('VOCES DE LOS NARRADORES', 'NARRATOR VOICES') + '</div><div style="font-weight:600;font-size:13px;color:#52525b;margin:2px 0 8px">' + T('Toca ▶ para escuchar y toca el nombre para elegirla. Cada dispositivo tiene sus propias voces.', 'Tap ▶ to listen and the name to choose. Each device has its own voices.') + '</div>'
-          + (es.length ? '<div style="display:flex;gap:14px;flex-wrap:wrap">' + col('A', 'ARIANA') + col('M', 'MANUEL') + '</div>' : '<div style="font-weight:700;font-size:15px;color:#b91c1c;max-width:420px">' + T('Este dispositivo no tiene voces en español. En Android: Ajustes → Idioma → Salida de texto a voz. En Windows: Configuración → Hora e idioma → Voz → Agregar voces (en Microsoft Edge hay voces «Natural» muy buenas).', 'No Spanish voices found on this device.') + '</div>')
-          + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button data-act="auto" style="border:3px solid #18181b;background:#fff;font-weight:800;padding:4px 12px;cursor:pointer">' + T('AUTOMÁTICO', 'AUTO') + '</button><button data-act="both" style="border:3px solid #18181b;background:#eab308;font-weight:800;padding:4px 12px;cursor:pointer">▶ ' + T('PROBAR LAS DOS', 'TEST BOTH') + '</button><button data-act="close" style="border:3px solid #18181b;background:#18181b;color:#f5f2eb;font-weight:800;padding:4px 12px;cursor:pointer;margin-left:auto">' + T('LISTO', 'DONE') + '</button></div></div>';
-        document.body.appendChild(ov);
-        const vByName = n => es.find(v => v.name === n);
-        const say = (who, cb) => {
-          const v = vByName(sel[who]); if (!v) return; try { speechSynthesis.cancel(); } catch (e) {}
-          const u = new SpeechSynthesisUtterance(umaSpoken(sample[who])); u.voice = v; u.lang = v.lang; u.rate = who === 'A' ? 1.04 : 0.96; u.pitch = who === 'A' ? 1.08 : 0.93; if (cb) u.onend = cb; speechSynthesis.speak(u);
-        };
-        const refresh = () => { ov.querySelectorAll('[data-who]').forEach(r => { r.style.background = sel[r.dataset.who] === r.dataset.name ? '#fde047' : '#fff'; }); };
-        ov.addEventListener('click', e => {
-          const a = e.target.closest('[data-act]');
-          if (a) {
-            if (a.dataset.act === 'close') { try { speechSynthesis.cancel(); } catch (er) {} ov.remove(); return; }
-            if (a.dataset.act === 'auto') { try { localStorage.removeItem('cuadros3d_uma_vA'); localStorage.removeItem('cuadros3d_uma_vM'); } catch (er) {} UMA.voices = null; const c2 = umaVoices(); sel.A = (c2.A && c2.A.name) || ''; sel.M = (c2.M && c2.M.name) || ''; refresh(); return; }
-            if (a.dataset.act === 'both') { say('A', () => say('M')); return; }
-          }
-          const r = e.target.closest('[data-who]'); if (!r) return;
-          const who = r.dataset.who, name = r.dataset.name;
-          if (e.target.closest('[data-pick]') || e.target.closest('[data-play]')) {
-            sel[who] = name; try { localStorage.setItem('cuadros3d_uma_v' + who, name); } catch (er) {} UMA.voices = null; refresh();
-          }
-          if (e.target.closest('[data-play]')) say(who);
-        });
-      };
-      document.getElementById('opt-voices-btn').addEventListener('click', () => { try { sfx.init(); } catch (e) {} window.umaVoicePicker(); });
 
       function umaShow(it) {
         const d = umaDom(); const now = performance.now();
@@ -14887,7 +14841,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb96';
+      const APP_VER = 's2-fb98';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -16105,7 +16059,7 @@ class StoryUI {
         // Multijugador: con 3 cuadros o menos suena la música épica de la batalla final
         try {
           const _co = document.getElementById('champion-overlay');
-          const wantEpic = mp.active && game.screenState === 'PLAYING' && game.maxLives > 0 && game.activeSquareCount <= 3 && !(_co && !_co.classList.contains('hidden'));
+          const wantEpic = mp.active && !mp.tourLive && mp.selectedVariant !== 'tour' && !window.__tourOn && game.screenState === 'PLAYING' && game.maxLives > 0 && game.activeSquareCount <= 3 && !(_co && !_co.classList.contains('hidden'));
           if (wantEpic && !mpEpicOn && !sfx.epicActive) { mpEpicOn = true; epicStart(); if (!game.__epicToast) { game.__epicToast = true; showEventToast('⚔ BATALLA FINAL', '¡Quedan 3 cuadros o menos!', 'Que suene la música épica', '#450a0a', '#fecaca'); } }
           else if (!wantEpic && mpEpicOn) { mpEpicOn = false; epicStop(); if (game.activeSquareCount > 3) game.__epicToast = false; }
         } catch (e) {}
@@ -18536,7 +18490,6 @@ class StoryUI {
             #tour-live{position:fixed;bottom:10px;left:10px;z-index:60;display:none;align-items:center;gap:6px;background:rgba(8,10,24,.82);border:1px solid #fde047;border-radius:6px;padding:3px 8px;color:#fff;font:900 12px 'Barlow Condensed',sans-serif;letter-spacing:.08em}#tour-live span{color:#fde047}#tour-live u{width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;animation:tcBlink 1s infinite alternate}@keyframes tcBlink{to{opacity:.25}}
             body.tour-nosub #uma-tv{display:none!important}body.tour-nosub #tour-cin .ui-cap{display:none}
             #tour-cc{position:fixed;bottom:34px;left:10px;z-index:861;background:rgba(8,10,24,.85);color:#fff;border:1px solid #fde047;border-radius:6px;padding:2px 8px;font:800 12px 'Barlow Condensed',sans-serif;cursor:pointer}
-            #tour-vc{position:fixed;bottom:34px;left:150px;z-index:861;background:rgba(8,10,24,.85);color:#fff;border:1px solid #fde047;border-radius:6px;padding:2px 8px;font:800 12px 'Barlow Condensed',sans-serif;cursor:pointer}
             #tour-pill{position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:62;background:#18181b;color:#fde047;border:2px solid #fde047;padding:3px 10px;font:800 12px 'Barlow Condensed',sans-serif;text-transform:uppercase;cursor:pointer;white-space:nowrap}`;
           document.head.appendChild(st);
           const ov = document.createElement('div'); ov.id = 'tour-ov'; ov.className = 'hidden'; document.body.appendChild(ov);
@@ -18569,7 +18522,7 @@ class StoryUI {
           return h + '</div>';
         }
         function render() {
-          css(); const ov = g('tour-ov'), pill = g('tour-pill');
+          window.__tourOn = !!S; css(); const ov = g('tour-ov'), pill = g('tour-pill');
           if (!S) { ov.classList.add('hidden'); pill.classList.add('hidden'); stopCin(); { const lv2 = g('tour-live'); if (lv2) lv2.style.display = 'none'; } return; }
           cinSync(); subsSync();
           const me = meIdx(), nx = S.nx || [-1, -1], inDuel = S.ph === 'duel' && !S.lost;
@@ -18788,10 +18741,8 @@ class StoryUI {
         const subsOn = () => { let v = '0'; try { v = localStorage.getItem('cuadros3d_tour_sub') || '0'; } catch (e) {} let nv = false; try { nv = !(umaVoices().n) || !UMA.voiceOn || !!(sfx && sfx.muted); } catch (e) { nv = true; } return v === '1' || nv; };
         function subsSync() {
           let b = g('tour-cc');
-          if (!S) { document.body.classList.remove('tour-nosub'); if (b) b.style.display = 'none'; const vb0 = g('tour-vc'); if (vb0) vb0.style.display = 'none'; return; }
+          if (!S) { document.body.classList.remove('tour-nosub'); if (b) b.style.display = 'none'; return; }
           if (!b) { b = document.createElement('button'); b.id = 'tour-cc'; b.type = 'button'; b.onclick = () => { let v = '0'; try { v = localStorage.getItem('cuadros3d_tour_sub') || '0'; localStorage.setItem('cuadros3d_tour_sub', v === '1' ? '0' : '1'); } catch (e) {} subsSync(); }; document.body.appendChild(b); }
-          let vb = g('tour-vc'); if (!vb) { vb = document.createElement('button'); vb.id = 'tour-vc'; vb.type = 'button'; vb.onclick = () => window.umaVoicePicker(); document.body.appendChild(vb); }
-          vb.style.display = ''; vb.textContent = '🎙 ' + T('Voces', 'Voices');
           b.style.display = ''; const on = subsOn(); b.textContent = '💬 ' + T('Subtítulos: ', 'Captions: ') + (on ? T('SÍ', 'ON') : T('NO', 'OFF'));
           document.body.classList.toggle('tour-nosub', !on);
         }

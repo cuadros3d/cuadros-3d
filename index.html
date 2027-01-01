@@ -14808,7 +14808,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb87';
+      const APP_VER = 's2-fb88';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -16151,7 +16151,7 @@ class StoryUI {
       function animate(now) {
         requestAnimationFrame(animate);
         if (document.hidden) return;
-        const capFps = PERF.fps || ((game.screenState === 'MAIN_MENU' || game.screenState === 'SPLASH' || game.screenState === 'TUTORIAL') ? 15 : 60);
+        const capFps = PERF.fps || ((game.screenState === 'MAIN_MENU' || game.screenState === 'SPLASH' || game.screenState === 'TUTORIAL') ? 30 : 60);
         if (capFps && (now - lastFrameTime) < (1000 / capFps) - 6) return;
         const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
         lastFrameTime = now;

@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <!-- © 2026-2027 Kratos Messi Industries. Todos los derechos reservados. Prohibida la copia, modificación o redistribución sin autorización. -->
+  <meta name="author" content="Kratos Messi Industries">
+  <meta name="copyright" content="© 2026-2027 Kratos Messi Industries. Todos los derechos reservados.">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Cuadros 3D - Patio del Cole</title>
@@ -509,7 +512,7 @@
        ======================================================================== -->
   <div id="main-menu-screen" class="hidden fixed inset-0 z-30 bg-zinc-950/25 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
     <div class="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 gap-5 my-auto">
-      <div class="lg:col-span-7 chalk-card p-6 sm:p-7 flex flex-col justify-between">
+      <div class="lg:col-span-7 lg:self-start chalk-card p-6 sm:p-7 flex flex-col justify-between">
         <div>
           <div class="inline-block bg-[#18181b] text-[#eab308] font-mono-tech text-[10px] font-bold px-2.5 py-1 uppercase tracking-widest mb-2">
             KRATOS MESSI INDUSTRIES
@@ -604,7 +607,7 @@
       </div>
 
       <!-- Editor 3D de Avatar -->
-      <div class="lg:col-span-5 chalk-card p-5 flex flex-col justify-between">
+      <div class="lg:col-span-5 lg:self-start chalk-card p-5 flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-3">
             <span class="font-display text-2xl text-[#18181b]">TU JUGADOR</span>
@@ -14808,7 +14811,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb88';
+      const APP_VER = 's2-fb90';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -14825,7 +14828,7 @@ class StoryUI {
         new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['class'] });
         setInterval(sync, 500);
       })();
-      try { const vt = document.getElementById('app-ver-tag'); if (vt) vt.textContent = 'Versión ' + APP_VER; } catch (e) {}
+      try { const vt = document.getElementById('app-ver-tag'); if (vt) vt.textContent = 'Versión ' + APP_VER + ' · © 2026-2027 Kratos Messi Industries. Todos los derechos reservados.'; } catch (e) {}
       // --- Analytics (solo si config.js trae measurementId) ---
       window.track = function (name, params) { try { if (window.__ga) window.__ga.logEvent(name, params || {}); else (window.__gaq = window.__gaq || []).length < 40 && window.__gaq.push([name, params || {}]); } catch (e) {} };
       const FB = { ready: false, user: null, db: null, auth: null, err: '', syncing: false, lastSync: 0 };
@@ -18418,7 +18421,10 @@ class StoryUI {
           css.textContent = `#vest-card.vest-full{position:fixed;inset:0;z-index:46;overflow-y:auto;border-radius:0;max-width:none;margin:0}
             #vest-card.vest-full .vest-pv{height:42vh!important}
             @media (min-width:640px) and (orientation:landscape){#vest-card.vest-full .vest-inner{display:grid;grid-template-columns:minmax(260px,42%) 1fr;gap:18px;align-items:start}#vest-card.vest-full .vest-pv{height:62vh!important}}
-            .vest-tab{border:2px solid #18181b;background:#fff;padding:3px 7px;font-family:'Archivo Black',sans-serif;font-size:11px;cursor:pointer;white-space:nowrap}
+            .vest-tab{border:2px solid #18181b;background:#fff;padding:3px 8px;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+            #vest-card button,#vest-card select,#vest-card input,#vest-card label,#vest-card .font-mono-tech,#vest-card .font-sport{font-family:'Barlow Condensed',sans-serif}
+            #vest-card .font-mono-tech{font-size:12px!important;font-weight:700;letter-spacing:.06em}
+            #vest-card:not(.vest-full) #vest-panes{max-height:46vh;overflow-y:auto;padding-right:4px}
             .vest-tab.on{background:#eab308}
             .vest-pane{display:none}.vest-pane.on{display:block}`;
           document.head.appendChild(css);

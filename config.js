@@ -13,6 +13,6 @@ window.GAME_CONFIG = {
     authDomain: 'cuadros3d.firebaseapp.com',
     projectId: 'cuadros3d',
     appId: '1:55388500436:web:68df775332ee1e0933a641',
-    measurementId: '' // pega aquí tu ID de Analytics, por ejemplo 'G-XXXXXXXXXX'
+    measurementId: 'G-T694J9X02D'
   }
 };

@@ -771,6 +771,11 @@
           </div>
 
           <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
+            <div><div class="text-sm font-bold text-[#18181b]">Voces de los narradores</div><div class="font-mono-tech text-[10px] text-zinc-500">Elige la voz de Ariana y la de Manuel</div></div>
+            <button id="opt-voices-btn" type="button" class="bg-[#db2777] hover:bg-pink-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">🎙 ELEGIR</button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
             <div><div class="text-sm font-bold text-[#18181b]">Reportar o sugerir</div><div class="font-mono-tech text-[10px] text-zinc-500">Problemas e ideas para el juego</div></div>
             <button id="opt-feedback-btn" type="button" class="bg-[#7c3aed] hover:bg-violet-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">ENVIAR</button>
           </div>
@@ -11553,8 +11558,9 @@ class StoryUI {
         const mal = /(\bmale\b|hombre|pablo|raul|raúl|jorge|diego|alvaro|álvaro|arnau|jaime|juan|carlos|enrique|alonso|gonzalo|tomas|tomás|emilio|ricardo|miguel|alejandro|jorge|lorenzo|pedro)/i;
         const lf = sorted.filter(v => fem.test(v.name)), lm = sorted.filter(v => mal.test(v.name) && !fem.test(v.name));
         const k = Math.max(0, parseInt((function () { try { return localStorage.getItem('cuadros3d_uma_pair') || '0'; } catch (e) { return '0'; } })(), 10) || 0);
-        const A = (lf.length ? lf : sorted)[k % (lf.length || sorted.length)];
+        let A = (lf.length ? lf : sorted)[k % (lf.length || sorted.length)];
         let M = (lm.length ? lm : sorted.filter(v => v !== A))[k % ((lm.length ? lm : sorted.filter(v => v !== A)).length || 1)] || A;
+        try { const nA = localStorage.getItem('cuadros3d_uma_vA'), nM = localStorage.getItem('cuadros3d_uma_vM'); const fa = nA && es.find(v => v.name === nA), fm = nM && es.find(v => v.name === nM); if (fa) A = fa; if (fm) M = fm; } catch (e) {}
         UMA.voices = { n: es.length, A, M, same: A === M, pairs: Math.max(lf.length || 1, lm.length || 1) };
         return UMA.voices;
       }
@@ -11576,6 +11582,48 @@ class StoryUI {
         x = x.replace(/\b[A-ZÁÉÍÓÚÑ]{3,}\b/g, w => w.charAt(0) + w.slice(1).toLowerCase());
         return x.replace(/\s+/g, ' ').trim();
       }
+
+      // ---------- Selector de voces de los narradores (cada dispositivo tiene las suyas) ----------
+      window.umaVoicePicker = function () {
+        let ov = document.getElementById('uma-vp'); if (ov) { ov.remove(); }
+        let all = []; try { all = speechSynthesis.getVoices() || []; } catch (e) {}
+        const es = all.filter(v => /^es/i.test(v.lang) || /spanish|español/i.test(v.name));
+        const sc = v => { const n = v.name; let x = 0; if (/natural|neural|online|premium|enhanced|mejorad|siri/i.test(n)) x += 8; if (/google/i.test(n)) x += 4; if (/espeak|compact|festival|mbrola|novelty/i.test(n)) x -= 9; if (v.localService === false) x += 1; return x; };
+        es.sort((a, b) => sc(b) - sc(a));
+        const cur = umaVoices(), get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+        const sel = { A: (cur.A && cur.A.name) || '', M: (cur.M && cur.M.name) || '' };
+        ov = document.createElement('div'); ov.id = 'uma-vp';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(9,9,11,.92);display:flex;align-items:center;justify-content:center;padding:10px;font-family:"Barlow Condensed",sans-serif';
+        const sample = { A: '¡Muy buenas, amigos de HumaTV! ¡Les habla Ariana, y arranca el Torneo del Patio!', M: 'Soy Manuel. Dos rondas, eliminación directa y un solo campeón. Que gane el mejor.' };
+        const row = (who, v) => '<div data-who="' + who + '" data-name="' + String(v.name).replace(/"/g, '&quot;') + '" style="display:flex;gap:6px;align-items:center;border:2px solid #18181b;background:' + (sel[who] === v.name ? '#fde047' : '#fff') + ';padding:4px 6px;margin-bottom:4px"><button data-play="1" style="border:2px solid #18181b;background:#16a34a;color:#fff;font-weight:800;padding:0 8px;cursor:pointer">▶</button><div style="flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.1;cursor:pointer" data-pick="1">' + String(v.name).replace(/[<>&]/g, '') + '<div style="font-size:11px;font-weight:600;color:#52525b">' + v.lang + (v.localService === false ? ' · ' + T('en línea', 'online') : '') + '</div></div></div>';
+        const col = (who, title) => '<div style="flex:1;min-width:230px"><div style="font-family:Anton,sans-serif;font-size:20px;margin-bottom:4px;color:' + (who === 'A' ? '#db2777' : '#1d4ed8') + '">' + title + '</div><div data-col="' + who + '" style="max-height:48vh;overflow:auto">' + es.map(v => row(who, v)).join('') + '</div></div>';
+        ov.innerHTML = '<div style="background:#f5f2eb;border:3px solid #18181b;box-shadow:6px 6px 0 #18181b;padding:12px 14px;max-width:96vw;max-height:96vh;overflow:auto"><div style="font-family:Anton,sans-serif;font-size:24px">🎙 ' + T('VOCES DE LOS NARRADORES', 'NARRATOR VOICES') + '</div><div style="font-weight:600;font-size:13px;color:#52525b;margin:2px 0 8px">' + T('Toca ▶ para escuchar y toca el nombre para elegirla. Cada dispositivo tiene sus propias voces.', 'Tap ▶ to listen and the name to choose. Each device has its own voices.') + '</div>'
+          + (es.length ? '<div style="display:flex;gap:14px;flex-wrap:wrap">' + col('A', 'ARIANA') + col('M', 'MANUEL') + '</div>' : '<div style="font-weight:700;font-size:15px;color:#b91c1c;max-width:420px">' + T('Este dispositivo no tiene voces en español. En Android: Ajustes → Idioma → Salida de texto a voz. En Windows: Configuración → Hora e idioma → Voz → Agregar voces (en Microsoft Edge hay voces «Natural» muy buenas).', 'No Spanish voices found on this device.') + '</div>')
+          + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button data-act="auto" style="border:3px solid #18181b;background:#fff;font-weight:800;padding:4px 12px;cursor:pointer">' + T('AUTOMÁTICO', 'AUTO') + '</button><button data-act="both" style="border:3px solid #18181b;background:#eab308;font-weight:800;padding:4px 12px;cursor:pointer">▶ ' + T('PROBAR LAS DOS', 'TEST BOTH') + '</button><button data-act="close" style="border:3px solid #18181b;background:#18181b;color:#f5f2eb;font-weight:800;padding:4px 12px;cursor:pointer;margin-left:auto">' + T('LISTO', 'DONE') + '</button></div></div>';
+        document.body.appendChild(ov);
+        const vByName = n => es.find(v => v.name === n);
+        const say = (who, cb) => {
+          const v = vByName(sel[who]); if (!v) return; try { speechSynthesis.cancel(); } catch (e) {}
+          const u = new SpeechSynthesisUtterance(umaSpoken(sample[who])); u.voice = v; u.lang = v.lang; u.rate = who === 'A' ? 1.04 : 0.96; u.pitch = who === 'A' ? 1.08 : 0.93; if (cb) u.onend = cb; speechSynthesis.speak(u);
+        };
+        const refresh = () => { ov.querySelectorAll('[data-who]').forEach(r => { r.style.background = sel[r.dataset.who] === r.dataset.name ? '#fde047' : '#fff'; }); };
+        ov.addEventListener('click', e => {
+          const a = e.target.closest('[data-act]');
+          if (a) {
+            if (a.dataset.act === 'close') { try { speechSynthesis.cancel(); } catch (er) {} ov.remove(); return; }
+            if (a.dataset.act === 'auto') { try { localStorage.removeItem('cuadros3d_uma_vA'); localStorage.removeItem('cuadros3d_uma_vM'); } catch (er) {} UMA.voices = null; const c2 = umaVoices(); sel.A = (c2.A && c2.A.name) || ''; sel.M = (c2.M && c2.M.name) || ''; refresh(); return; }
+            if (a.dataset.act === 'both') { say('A', () => say('M')); return; }
+          }
+          const r = e.target.closest('[data-who]'); if (!r) return;
+          const who = r.dataset.who, name = r.dataset.name;
+          if (e.target.closest('[data-pick]') || e.target.closest('[data-play]')) {
+            sel[who] = name; try { localStorage.setItem('cuadros3d_uma_v' + who, name); } catch (er) {} UMA.voices = null; refresh();
+          }
+          if (e.target.closest('[data-play]')) say(who);
+        });
+      };
+      document.getElementById('opt-voices-btn').addEventListener('click', () => { try { sfx.init(); } catch (e) {} window.umaVoicePicker(); });
+
       function umaShow(it) {
         const d = umaDom(); const now = performance.now();
         const isA = it.who === 'A';
@@ -14839,7 +14887,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb94';
+      const APP_VER = 's2-fb96';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -18453,12 +18501,12 @@ class StoryUI {
             #tour-ov .ts{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#52525b;margin-top:4px}
             #tour-ov .tv{font-family:'Anton',sans-serif;font-size:26px;margin:10px 0 2px;line-height:1.1}#tour-ov .tv i{font-style:normal;color:#dc2626;margin:0 8px;font-size:20px}
             #tour-ov .tn{font-weight:700;font-size:15px;margin-bottom:6px}
-            #tour-ov .tb{display:flex;gap:10px;justify-content:center;align-items:stretch;margin-top:10px;text-align:left}
-            #tour-ov .tc{display:flex;flex-direction:column;justify-content:space-around;gap:6px;min-width:108px}
-            #tour-ov .tt{font-weight:800;font-size:11px;text-transform:uppercase;text-align:center;color:#52525b}
-            #tour-ov .tm{border:2px solid #18181b;background:#fff}#tour-ov .tm.on{border-color:#ea580c;box-shadow:0 0 0 3px #fde047}
-            #tour-ov .tp{font-weight:700;font-size:13px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:128px}#tour-ov .tp+.tp{border-top:1px solid #d4d4d8}
-            #tour-ov .tp.w{background:#dcfce7;color:#166534}#tour-ov .tp.l{opacity:.45;text-decoration:line-through}#tour-ov .tp.me{color:#1d4ed8}
+            #tour-ov .tb,#tour-cin .tb{display:flex;gap:10px;justify-content:center;align-items:stretch;margin-top:10px;text-align:left}
+            #tour-ov .tc,#tour-cin .tc{display:flex;flex-direction:column;justify-content:space-around;gap:8px;min-width:128px}
+            #tour-ov .tt,#tour-cin .tt{font-weight:800;font-size:11px;text-transform:uppercase;text-align:center;color:#52525b}
+            #tour-ov .tm,#tour-cin .tm{border:2px solid #18181b;background:#fff}#tour-ov .tm.on,#tour-cin .tm.on{border-color:#ea580c;box-shadow:0 0 0 3px #fde047}
+            #tour-ov .tp,#tour-cin .tp{font-weight:700;font-size:15px;padding:3px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;color:#18181b}#tour-cin .tm{background:#fff}#tour-cin .tt{color:#fde68a;font-size:13px}#tour-ov .tp+.tp,#tour-cin .tp+.tp{border-top:1px solid #d4d4d8}
+            #tour-ov .tp.w,#tour-cin .tp.w{background:#dcfce7;color:#166534}#tour-ov .tp.l,#tour-cin .tp.l{opacity:.45;text-decoration:line-through}#tour-ov .tp.me,#tour-cin .tp.me{color:#1d4ed8}
             #tour-ov .tbtn{border:3px solid #18181b;background:#eab308;color:#18181b;font-weight:800;font-size:15px;text-transform:uppercase;padding:6px 14px;cursor:pointer;box-shadow:3px 3px 0 #18181b;margin:10px 4px 0;font-family:'Barlow Condensed',sans-serif}
             #tour-ov .tbtn.dk{background:#18181b;color:#f5f2eb}
             #tour-cin{position:fixed;inset:0;z-index:860;font-size:clamp(10px,2.3vmin,19px);color:#fff;font-family:'Barlow Condensed',sans-serif;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#16254d 0%,#070b1c 70%);opacity:0;animation:tcFade .5s forwards}
@@ -18470,7 +18518,7 @@ class StoryUI {
             #tour-cin .tc-title{position:absolute;left:0;right:0;top:32%;text-align:center;display:none}#tour-cin.ph-logo .tc-title{display:block}
             #tour-cin .tc-title b{display:block;font-family:'Anton',sans-serif;font-weight:400;font-size:4.4em;line-height:1;letter-spacing:.06em;text-shadow:0 .08em .5em #000;animation:tcSlam .7s cubic-bezier(.2,1.4,.4,1)}
             #tour-cin .tc-title span{display:block;margin-top:.6em;font-size:1.6em;letter-spacing:.35em;color:#fde68a;font-weight:800}@keyframes tcSlam{from{transform:scale(2.6);opacity:0}to{transform:none;opacity:1}}
-            #tour-cin .tc-stage{position:absolute;left:0;right:0;top:16%;bottom:22%;display:flex;align-items:center;justify-content:center;gap:1.5em}
+            #tour-cin.ph-br .tc-stage{top:11%;bottom:11%}#tour-cin .tc-stage{position:absolute;left:0;right:0;top:16%;bottom:22%;display:flex;align-items:center;justify-content:center;gap:1.5em}
             #tour-cin .tc-chips{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center;max-width:46em}#tour-cin .tc-chips span{background:rgba(255,255,255,.12);border:.1em solid rgba(255,255,255,.35);padding:.2em .7em;font-weight:800;font-size:1.15em;text-transform:uppercase;letter-spacing:.05em;animation:tcSlam .5s both}#tour-cin .tc-chips span.hm{background:#eab308;color:#18181b;border-color:#fde047}
             #tour-cin .tc-trophy{font-size:7em;animation:tcSlam .8s cubic-bezier(.2,1.4,.4,1)}
             #tour-cin .ui-card{width:7.6em;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:.12em solid #fde047;border-radius:.5em;padding:.5em .3em .4em;animation:tcSlam .5s both}
@@ -18486,6 +18534,9 @@ class StoryUI {
             #tour-cin .ui-cap b{display:block;font-size:.85em;letter-spacing:.16em}#tour-cin .ui-cap span{font-size:1.3em;line-height:1.3;font-weight:600}
             #tour-cin .tc-skip{position:absolute;right:1em;bottom:1em;background:rgba(255,255,255,.15);border:.1em solid #fff;color:#fff;font-weight:800;padding:.4em .9em;border-radius:.4em;cursor:pointer;font-size:1em;letter-spacing:.1em;z-index:2;font-family:inherit}
             #tour-live{position:fixed;bottom:10px;left:10px;z-index:60;display:none;align-items:center;gap:6px;background:rgba(8,10,24,.82);border:1px solid #fde047;border-radius:6px;padding:3px 8px;color:#fff;font:900 12px 'Barlow Condensed',sans-serif;letter-spacing:.08em}#tour-live span{color:#fde047}#tour-live u{width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;animation:tcBlink 1s infinite alternate}@keyframes tcBlink{to{opacity:.25}}
+            body.tour-nosub #uma-tv{display:none!important}body.tour-nosub #tour-cin .ui-cap{display:none}
+            #tour-cc{position:fixed;bottom:34px;left:10px;z-index:861;background:rgba(8,10,24,.85);color:#fff;border:1px solid #fde047;border-radius:6px;padding:2px 8px;font:800 12px 'Barlow Condensed',sans-serif;cursor:pointer}
+            #tour-vc{position:fixed;bottom:34px;left:150px;z-index:861;background:rgba(8,10,24,.85);color:#fff;border:1px solid #fde047;border-radius:6px;padding:2px 8px;font:800 12px 'Barlow Condensed',sans-serif;cursor:pointer}
             #tour-pill{position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:62;background:#18181b;color:#fde047;border:2px solid #fde047;padding:3px 10px;font:800 12px 'Barlow Condensed',sans-serif;text-transform:uppercase;cursor:pointer;white-space:nowrap}`;
           document.head.appendChild(st);
           const ov = document.createElement('div'); ov.id = 'tour-ov'; ov.className = 'hidden'; document.body.appendChild(ov);
@@ -18520,7 +18571,7 @@ class StoryUI {
         function render() {
           css(); const ov = g('tour-ov'), pill = g('tour-pill');
           if (!S) { ov.classList.add('hidden'); pill.classList.add('hidden'); stopCin(); { const lv2 = g('tour-live'); if (lv2) lv2.style.display = 'none'; } return; }
-          cinSync();
+          cinSync(); subsSync();
           const me = meIdx(), nx = S.nx || [-1, -1], inDuel = S.ph === 'duel' && !S.lost;
           if (inDuel) { const hh = n => '♥'.repeat(Math.max(0, n)) + '♡'.repeat(Math.max(0, 3 - n)), lv = S.lv || [3, 3]; pill.textContent = '🏆 ' + rname(S.r) + ' · ' + nm(nx[0]) + ' ' + hh(lv[0]) + '  vs  ' + hh(lv[1]) + ' ' + nm(nx[1]); pill.classList.toggle('hidden', openBr); } else pill.classList.add('hidden');
           { let lv2 = g('tour-live'); if (!lv2) { lv2 = document.createElement('div'); lv2.id = 'tour-live'; lv2.innerHTML = '<u></u> EN VIVO <span>HUMATV</span>'; document.body.appendChild(lv2); } lv2.style.display = inDuel ? 'flex' : 'none'; }
@@ -18531,6 +18582,8 @@ class StoryUI {
             sub = rname(S.r) + ' · ' + T('SIGUIENTE DUELO', 'NEXT MATCH');
             mid = `<div class="tv">${nm(nx[0])}<i>VS</i>${nm(nx[1])}</div>`;
             note = (me === nx[0] || me === nx[1]) ? T('¡Te toca! Prepárate…', "You're up! Get ready…") : T('Míralo como espectador', 'Watch it as a spectator');
+          } else if (S.ph === 'res' && S.batch) {
+            sub = rname(S.r); mid = `<div class="tv" style="font-size:22px">${T('RESULTADOS DE LA RONDA', 'ROUND RESULTS')}</div>`; note = T('Así quedó el cuadro.', "Here's the bracket.");
           } else if (S.ph === 'res') {
             const m = S.rounds[S.r][S.m], w = m ? m[2] : -1;
             sub = rname(S.r); mid = `<div class="tv">${nm(w)}</div>`; note = T('¡pasa a la siguiente ronda!', 'moves on!');
@@ -18574,21 +18627,25 @@ class StoryUI {
           if (!S || !mp.isHost) return;
           for (let guard = 0; guard < 64; guard++) {
             const rd = S.rounds[S.r];
-            if (S.m >= rd.length) {
-              if (S.r >= S.rounds.length - 1) { finish(); return; }
-              const nxr = S.rounds[S.r + 1]; rd.forEach((m, i) => { nxr[i >> 1][i % 2] = m[2]; }); S.r++; S.m = 0; continue;
+            const idx = rd.findIndex(m => m[2] < 0 && m[0] >= 0 && m[1] >= 0 && resolveAuto(m[0], m[1]) < 0);
+            if (idx >= 0) {   // primero se juegan los duelos con jugadores reales
+              const m = rd[idx]; S.m = idx; S.nx = [m[0], m[1]]; S.ph = 'intro'; S.batch = 0;
+              const kind = !S.opened ? 'open' : (S.rAnn !== S.r ? 'round' : 'match');
+              S.opened = 1; S.rAnn = S.r;
+              setCin(kind, introLines(kind), true);
+              bc();
+              introT = setTimeout(() => startDuel(m[0], m[1]), S.cin.ms); timers.push(introT);
+              return;
             }
-            const m = rd[S.m];
-            if (m[2] >= 0) { S.m++; continue; }
-            const w = resolveAuto(m[0], m[1]);
-            if (w >= 0) { m[2] = w; S.nx = [m[0], m[1]]; S.ph = 'res'; bc(); later(() => { S.m++; step(); }, 1300); return; }
-            S.nx = [m[0], m[1]]; S.ph = 'intro';
-            const kind = !S.opened ? 'open' : (S.rAnn !== S.r ? 'round' : 'match');
-            S.opened = 1; S.rAnn = S.r;
-            setCin(kind, introLines(kind), true);
-            bc();
-            introT = setTimeout(() => startDuel(m[0], m[1]), S.cin.ms); timers.push(introT);
-            return;
+            const pend = rd.filter(m => m[2] < 0 && m[0] >= 0 && m[1] >= 0);
+            if (pend.length) {   // el resto de la ronda (bots) se resuelve junto y se muestra el cuadro
+              pend.forEach(m => { m[2] = resolveAuto(m[0], m[1]); if (m[2] < 0) m[2] = Math.random() < 0.5 ? m[0] : m[1]; });
+              S.m = -1; S.ph = 'res'; S.batch = 1; S.cin = null; bc();
+              later(() => step(), 6000); return;
+            }
+            S.batch = 0;
+            if (S.r >= S.rounds.length - 1) { finish(); return; }
+            const nxr = S.rounds[S.r + 1]; rd.forEach((m, i) => { nxr[i >> 1][i % 2] = m[2]; }); S.r++; S.m = 0; S.nx = null;
           }
         }
         function startDuel(a, b) {
@@ -18610,8 +18667,7 @@ class StoryUI {
           if (!S || S.ph !== 'duel') return;
           mp.tourLive = false; const m = S.rounds[S.r][S.m]; m[2] = w; S.ph = 'res';
           setCin('res', resLines(w), false); bc();
-          try { sfx.playSecretFanfare(); } catch (e) {}
-          later(() => { S.m++; step(); }, Math.max(4800, S.cin.ms));
+          later(() => step(), S.cin.ms + 7000);
         }
         window.tourDuelEnd = function (champ) {
           if (!(S && mp.active && mp.isHost && S.ph === 'duel')) return false;
@@ -18650,8 +18706,9 @@ class StoryUI {
             if (nb) L.push(['A', nb === 1 ? '¡Y un bot del patio que viene a ponerle sal y pimienta!' : '¡Y ' + nb + ' bots del patio que vienen a ponerle sal y pimienta!']);
           }
           if (kind !== 'match') {
-            L.push(['A', '¡Comienzan ' + rPhrase(S.r) + '!', kind === 'round' ? 'logo' : undefined]);
+            L.push(['A', '¡Comienzan ' + rPhrase(S.r) + '!', 'bracket']);
             L.push(['M', crossLine()]);
+            L.push(['A', 'Miren bien el cuadro: quien pierde, se va a casa.']);
             if (kind === 'round') L.push(['M', UMA_GEN[Math.floor(Math.random() * UMA_GEN.length)]]);
           }
           const a = S.nx[0], b = S.nx[1], ha = S.hum[a], hb = S.hum[b], fin = S.r === S.rounds.length - 1;
@@ -18706,6 +18763,7 @@ class StoryUI {
           } catch (e) { return null; }
         }
         const snd = n => { const p = sfx._fromNet; sfx._fromNet = true; try { sfx[n](); } catch (e) {} sfx._fromNet = p; };
+        function fitBr(st) { try { const el = st.firstChild; if (!el) return; el.style.transform = ''; const k = Math.min(1, st.clientHeight / (el.scrollHeight + 8), st.clientWidth / (el.scrollWidth + 8)); if (k < 1) { el.style.transformOrigin = 'center'; el.style.transform = 'scale(' + k.toFixed(3) + ')'; } } catch (e) {} }
         function stopCin() {
           try { speechSynthesis.cancel(); } catch (e) {}
           UMA.q = []; UMA.cur = null; UMA.capEl = null; UMA.onCue = null;
@@ -18726,6 +18784,16 @@ class StoryUI {
           const can = c.sk && c.el.includes(mp.localPeerId);
           b.style.display = (can || c.loc) ? '' : 'none';
           b.textContent = can ? (c.v.includes(mp.localPeerId) ? T('ESPERANDO AL OTRO… ', 'WAITING… ') : T('SALTAR ▸▸ ', 'SKIP ▸▸ ')) + c.v.length + '/' + c.el.length : T('SALTAR ▸▸', 'SKIP ▸▸');
+        }
+        const subsOn = () => { let v = '0'; try { v = localStorage.getItem('cuadros3d_tour_sub') || '0'; } catch (e) {} let nv = false; try { nv = !(umaVoices().n) || !UMA.voiceOn || !!(sfx && sfx.muted); } catch (e) { nv = true; } return v === '1' || nv; };
+        function subsSync() {
+          let b = g('tour-cc');
+          if (!S) { document.body.classList.remove('tour-nosub'); if (b) b.style.display = 'none'; const vb0 = g('tour-vc'); if (vb0) vb0.style.display = 'none'; return; }
+          if (!b) { b = document.createElement('button'); b.id = 'tour-cc'; b.type = 'button'; b.onclick = () => { let v = '0'; try { v = localStorage.getItem('cuadros3d_tour_sub') || '0'; localStorage.setItem('cuadros3d_tour_sub', v === '1' ? '0' : '1'); } catch (e) {} subsSync(); }; document.body.appendChild(b); }
+          let vb = g('tour-vc'); if (!vb) { vb = document.createElement('button'); vb.id = 'tour-vc'; vb.type = 'button'; vb.onclick = () => window.umaVoicePicker(); document.body.appendChild(vb); }
+          vb.style.display = ''; vb.textContent = '🎙 ' + T('Voces', 'Voices');
+          b.style.display = ''; const on = subsOn(); b.textContent = '💬 ' + T('Subtítulos: ', 'Captions: ') + (on ? T('SÍ', 'ON') : T('NO', 'OFF'));
+          document.body.classList.toggle('tour-nosub', !on);
         }
         function cinSync() {
           if (!S) { stopCin(); return; }
@@ -18749,15 +18817,16 @@ class StoryUI {
           const [a, b] = S.nx || [-1, -1];
           UMA.onCue = c => {
             if (!cinOv) return;
-            if (c === 'logo') { ov.className = 'ph-logo'; tb.style.animation = 'none'; void tb.offsetWidth; tb.style.animation = ''; snd('playStudioFanfare'); }
+            if (c === 'logo') { ov.className = 'ph-logo'; tb.style.animation = 'none'; void tb.offsetWidth; tb.style.animation = '';  }
+            else if (c === 'bracket') { ov.className = 'ph-br'; st.innerHTML = bracketHtml(); fitBr(st); }
             else if (c === 'cards') { ov.className = 'ph-cards'; st.innerHTML = '<div class="tc-chips">' + S.names.map((n, i) => '<span class="' + (S.hum[i] ? 'hm' : '') + '">' + (S.hum[i] ? '👤 ' : '') + esc2(n) + '</span>').join('') + '</div>'; }
             else if (c === 'vs') { ov.className = 'ph-vs'; st.innerHTML = fig(a) + '<div class="ui-vs">VS</div>' + fig(b); snd('playCrowdCheer'); }
             else if (c === 'win') { const m = S.rounds[S.r][S.m]; const w = m ? m[2] : -1; ov.className = 'ph-vs'; st.innerHTML = w >= 0 ? fig(w) : ''; snd('playCrowdCheer'); }
-            else if (c === 'champ') { ov.className = 'ph-vs ph-champ'; st.innerHTML = '<div class="tc-trophy">🏆</div>' + (S.champ >= 0 ? fig(S.champ) : '') + Array.from({ length: 28 }, (_, k) => '<i class="cf" style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + ['#eab308', '#ea580c', '#1d4ed8', '#16a34a', '#f8fafc', '#db2777'][k % 6] + ';animation-delay:' + (Math.random() * 2.4).toFixed(2) + 's;animation-duration:' + (2.2 + Math.random() * 1.8).toFixed(2) + 's"></i>').join(''); snd('playCrowdCheer'); snd('playSecretFanfare'); }
+            else if (c === 'champ') { ov.className = 'ph-vs ph-champ'; st.innerHTML = '<div class="tc-trophy">🏆</div>' + (S.champ >= 0 ? fig(S.champ) : '') + Array.from({ length: 28 }, (_, k) => '<i class="cf" style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + ['#eab308', '#ea580c', '#1d4ed8', '#16a34a', '#f8fafc', '#db2777'][k % 6] + ';animation-delay:' + (Math.random() * 2.4).toFixed(2) + 's;animation-duration:' + (2.2 + Math.random() * 1.8).toFixed(2) + 's"></i>').join(''); snd('playCrowdCheer');  }
           };
           const items = cin.lines.map(l => ({ who: l[0], text: l[1], cue: l[2], pri: 9 }));
           items[items.length - 1].fin = () => setTimeout(() => { if (cinOv === ov) stopCin(); }, cin.kind === 'champ' ? 1400 : 900);
-          cinMg = cin.kind === 'res' ? null : tourMusic(cin.kind === 'open' ? 'open' : cin.kind === 'champ' ? 'champ' : 'short');
+          cinMg = null;
           UMA.q = items; UMA.last = performance.now() - 200; umaPump();
           cinSkipLabel();
         }

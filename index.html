@@ -14058,6 +14058,7 @@ class StoryUI {
           const hudBar = document.getElementById('story-hud-bar');
           if (hudBar) hudBar.classList.add('story-hidden');
           const mins = Math.max(1, Math.round(playTimeSeconds / 60));
+          try { window.track('season_complete', { season: storyEngine.season === 2 ? 2 : 1, mins: mins }); } catch (e) {}
           endExplore(); clearCast(); sfx.playSecretFanfare();
           try { window.storyProgMarkAll(storyEngine.season === 2 ? 2 : 1); } catch (e) {}
           try { localStorage.removeItem(SAVE_KEY_PREFIX + '0'); } catch (e) {}
@@ -14117,7 +14118,7 @@ class StoryUI {
       };
       const SP_KEY = 'cuadros3d_storyprog';
       function spLoad() { try { return JSON.parse(localStorage.getItem(SP_KEY)) || {}; } catch (e) { return {}; } }
-      window.storyProgMark = (season, idx) => { try { const d = spLoad(), k = String(season); d[k] = d[k] || { done: [] }; if (!d[k].done.includes(idx)) d[k].done.push(idx); localStorage.setItem(SP_KEY, JSON.stringify(d)); } catch (e) {} };
+      window.storyProgMark = (season, idx) => { try { window.track('chapter_done', { season: season, chapter: idx + 1 });  const d = spLoad(), k = String(season); d[k] = d[k] || { done: [] }; if (!d[k].done.includes(idx)) d[k].done.push(idx); localStorage.setItem(SP_KEY, JSON.stringify(d)); } catch (e) {} };
       window.storyProgMarkAll = (season) => { try { const n = (season === 2 ? STORY_CHAPTERS_S2 : STORY_CHAPTERS).length; for (let i = 0; i < n; i++) window.storyProgMark(season, i); } catch (e) {} };
       function spState(season, auto) {
         const chs = season === 2 ? STORY_CHAPTERS_S2 : STORY_CHAPTERS, st = spLoad()[String(season)] || { done: [] }, done = new Set(st.done || []);
@@ -14492,6 +14493,7 @@ class StoryUI {
         if (PS.king > 1) lines.push(['Reinado en el #1', Math.min(40, PS.king * 4)]);
         if (PS.t >= 60) lines.push(['Tiempo de juego', Math.min(60, Math.floor(PS.t / 60) * 5)]);
         prog.c.matches++;
+        try { window.track('match_end', { mode: PS.story ? 'story' : PS.mode, online: PS.mp ? 1 : 0, won: o && o.won ? 1 : 0, secs: Math.round(PS.t || 0) }); } catch (e) {}
         if (PS.mp) prog.c.mpMatches++;
         if (o && o.won) {
           lines.push(['¡Victoria!', 120]);
@@ -14806,7 +14808,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb85';
+      const APP_VER = 's2-fb87';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -14824,6 +14826,8 @@ class StoryUI {
         setInterval(sync, 500);
       })();
       try { const vt = document.getElementById('app-ver-tag'); if (vt) vt.textContent = 'Versión ' + APP_VER; } catch (e) {}
+      // --- Analytics (solo si config.js trae measurementId) ---
+      window.track = function (name, params) { try { if (window.__ga) window.__ga.logEvent(name, params || {}); else (window.__gaq = window.__gaq || []).length < 40 && window.__gaq.push([name, params || {}]); } catch (e) {} };
       const FB = { ready: false, user: null, db: null, auth: null, err: '', syncing: false, lastSync: 0 };
       const fbConfigured = () => !!(FBCFG && FBCFG.apiKey && FBCFG.authDomain && FBCFG.databaseURL && FBCFG.appId);
       const fbLoadScript = (src) => new Promise((res, rej) => {
@@ -14832,14 +14836,17 @@ class StoryUI {
         document.head.appendChild(el);
       });
       let fbInitP = null;
+      setTimeout(() => { try { if (fbConfigured() && FBCFG.measurementId) fbInit().catch(() => {}); } catch (e) {} }, 3000);
       function fbInit() {
         if (fbInitP) return fbInitP;
         if (!fbConfigured()) return Promise.reject(new Error('Falta la configuración de Firebase en config.js'));
         const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
         fbInitP = (window.firebase && window.firebase.apps ? Promise.resolve()
           : fbLoadScript(base + 'firebase-app-compat.js').then(() => Promise.all([fbLoadScript(base + 'firebase-auth-compat.js'), fbLoadScript(base + 'firebase-database-compat.js')])))
+          .then(() => (FBCFG.measurementId && !window.firebase.analytics ? fbLoadScript(base + 'firebase-analytics-compat.js').catch(() => {}) : null))
           .then(() => new Promise((resolve) => {
             if (!firebase.apps.length) firebase.initializeApp(FBCFG);
+            try { if (FBCFG.measurementId && firebase.analytics) { window.__ga = firebase.analytics(); (window.__gaq || []).splice(0).forEach(q => window.__ga.logEvent(q[0], q[1])); } } catch (e) {}
             FB.auth = firebase.auth(); FB.db = firebase.database(); FB.ready = true;
             let first = true;
             FB.auth.onAuthStateChanged(u => {
@@ -14860,7 +14867,7 @@ class StoryUI {
           await Promise.race([fbInit(), new Promise((_, rj) => setTimeout(() => rj(new Error('t')), 4000))]);
           const k = String(key).replace(/[^A-Za-z0-9_]/g, '').slice(0, 40), rf = FB.db.ref('storystats/' + k);
           let seen = {}; try { seen = JSON.parse(localStorage.getItem('cuadros3d_stvote') || '{}'); } catch (e) {}
-          if (seen[k] === undefined) {
+          if (seen[k] === undefined && FB.user) {
             await rf.child(String(idx)).transaction(v => (Number(v) || 0) + 1);
             seen[k] = idx; try { localStorage.setItem('cuadros3d_stvote', JSON.stringify(seen)); } catch (e) {}
           }
@@ -14932,14 +14939,16 @@ class StoryUI {
       }
       function progFetchBoard(scope) {
         const path = scope === 'weekly' ? 'leaderboard/weekly/' + weekKey() : 'leaderboard/all';
-        return FB.db.ref(path).once('value').then(s => { const o = s.val() || {}; return Object.keys(o).map(k => ({ id: k, ...o[k] })); });
+        return FB.db.ref(path).orderByChild('xp').limitToLast(100).once('value').then(async s => { const o = s.val() || {};
+          if (FB.user && !o[FB.user.uid]) { try { const m = await FB.db.ref(path + '/' + FB.user.uid).once('value'); if (m.val()) o[FB.user.uid] = m.val(); } catch (e) {} }
+          return Object.keys(o).map(k => ({ id: k, ...o[k] })); });
       }
       async function weeklyRewardCheck() {
         if (!FB.user) return;
         const pk = prevWeekKey();
         prog.wkr = prog.wkr || {};
         if (prog.wkr[pk] !== undefined) return;
-        const snap = await FB.db.ref('leaderboard/weekly/' + pk).once('value'), o = snap.val() || {};
+        const snap = await FB.db.ref('leaderboard/weekly/' + pk).orderByChild('xp').limitToLast(3).once('value'), o = snap.val() || {};
         const arr = Object.keys(o).map(k => ({ id: k, xp: o[k].xp || 0 })).sort((a, b) => b.xp - a.xp);
         const rank = arr.findIndex(r => r.id === FB.user.uid) + 1;
         prog.wkr[pk] = rank || 0; progSave();

@@ -26,6 +26,9 @@
           "$other": {
             ".validate": false
           }
+        },
+        "$other": {
+          ".validate": false
         }
       }
     },
@@ -68,7 +71,10 @@
           "$other": {
             ".validate": false
           }
-        }
+        },
+        ".indexOn": [
+          "xp"
+        ]
       },
       "weekly": {
         "$week": {
@@ -100,7 +106,10 @@
             "$other": {
               ".validate": false
             }
-          }
+          },
+          ".indexOn": [
+            "xp"
+          ]
         }
       }
     },
@@ -512,7 +521,8 @@
           "$other": {
             ".validate": false
           }
-        }
+        },
+        ".validate": "$day.matches(/^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$/)"
       }
     },
     "clanwars": {
@@ -660,7 +670,7 @@
         ".validate": "$k.matches(/^[A-Za-z0-9_]{1,40}$/)",
         "$i": {
           ".validate": "$i.matches(/^[0-9]$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000000 && (!data.exists() || newData.val() == data.val() + 1)",
-          ".write": true
+          ".write": "auth != null"
         }
       }
     }
